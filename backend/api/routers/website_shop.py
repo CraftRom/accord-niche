@@ -11,7 +11,6 @@ import hmac
 import logging
 import re
 import secrets
-import os
 import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit

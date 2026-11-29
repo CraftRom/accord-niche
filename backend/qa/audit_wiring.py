@@ -950,6 +950,13 @@ _orphans += [_p for _p in _py_suites
 # Python-набори теж: tests_bot.py не входив у зведення й падав непоміченим
 # кілька випусків — хоча саме він проганяє кнопки статусу в чаті.
 check(not _orphans, "кожен набір тестів входить у run_all.sh", _orphans)
+# Нові розділи панелі не потрапляли в матрицю доступності: «Контроль
+# магазину» (v1.51.0) пройшов у main без жодної перевірки axe на телефоні.
+_routes = re.findall(r'<Route path="(/[a-z-]*)[^"]*" element=\{<Protected>', read("dashboard/src/App.jsx"))
+_matrix = read("qa/browser-a11y-matrix.mjs")
+_pages = set(re.findall(r"'(/[a-z0-9/-]*)'", _matrix[_matrix.index("const PAGES"):_matrix.index("const WIDTHS")]))
+_unaudited = [r for r in _routes if r not in _pages and not any(p.startswith(r + "/") for p in _pages)]
+check(bool(_routes) and not _unaudited, "кожен розділ панелі є в матриці доступності", _unaudited)
 dv = read("dashboard/src/version.js"); mv = read("miniapp/src/version.js")
 # Перевіряємо не лише наявність APP_VERSION, а й формат. Порожній рядок
 # або «1.9» імпортувався б без помилки і виліз би вже в інтерфейсі.

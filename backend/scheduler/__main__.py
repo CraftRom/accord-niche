@@ -42,6 +42,7 @@ SALESDRIVE_WRITE_RETRY_SECONDS = 30
 BACKUP_CHECK_SECONDS = 300
 HOUSEKEEPING_SECONDS = 24 * 3600
 SEO_ANNOUNCE_SECONDS = 300
+WATCHDOG_SECONDS = 60
 
 
 def _due(state: dict, key: str, interval: float, *, now: float | None = None) -> bool:
@@ -58,6 +59,21 @@ def _due(state: dict, key: str, interval: float, *, now: float | None = None) ->
         return False
     state[key] = current + max(1.0, float(interval))
     return True
+
+
+def check_workers(seen: dict) -> None:
+    """Одне сповіщення, коли виконавець замовк, і одне — коли повернувся."""
+    from shop import alerts
+    from shop.worker_health import outages
+    down, back = outages(seen)
+    for worker in down:
+        log.error("%s не відповідає вже %s хв (остання позначка пульсу). Перевірте: "
+                  "bash deploy/domains.sh ps; bash deploy/domains.sh logs --tail=100 %s",
+                  worker["title"], worker["age_seconds"] // 60, worker["service"],
+                  extra={"alert_key": "worker-down:" + worker["service"]})
+    for worker in back:
+        log.warning("%s знову працює", worker["title"])
+        alerts.notify(f"{worker['title']} знову працює.", "worker-back:" + worker["service"])
 
 
 async def tick(state: dict) -> None:
@@ -106,6 +122,13 @@ async def tick(state: dict) -> None:
             state["salesdrive_background_read_next_at"] = time.monotonic() + min(
                 1800, max(300, SALESDRIVE_BACKGROUND_READ_SECONDS * 2)
             )
+
+    # Бот і виконавець копій: сповістити адміністратора, якщо замовкли > 5 хв.
+    if _due(state, "watchdog_next_at", WATCHDOG_SECONDS, now=now_mono):
+        try:
+            check_workers(state.setdefault("watchdog", {}))
+        except Exception:
+            log.exception("Помилка під час перевірки виконавців")
 
     # Відкладені статті блогу: повідомити пошуковики (IndexNow), коли вони вийшли.
     if _due(state, "seo_announce_next_at", SEO_ANNOUNCE_SECONDS, now=now_mono):

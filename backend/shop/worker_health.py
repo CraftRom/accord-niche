@@ -120,3 +120,31 @@ def _describe(exc: Exception, target: Path) -> str:
         return (f"немає права запису в {target} (власник uid {owner}, процес uid {os.getuid()}). "
                 "Запустіть bash deploy/domains.sh up -d: сервіс data-init поверне права")
     return f"{type(exc).__name__}: {exc}"
+
+
+# ------------------------------------------------------------ watchdog
+# The heartbeat said whether a worker runs, but nobody looked: a bot that
+# crashed at night was noticed only when customers wrote. The scheduler now
+# checks the other workers every minute and tells the admin channel once
+# when one goes silent and once when it is back.
+DOWN_AFTER_SECONDS = 300
+WATCHED = ("bot", "maintenance")
+
+
+def outages(seen: dict, *, directory: Path | None = None, now: float | None = None) -> tuple[list, list]:
+    """(went_down, came_back) since the previous call; ``seen`` keeps the state.
+
+    A worker that never wrote a heartbeat (not deployed, no bot token) is not
+    an outage; one silent for DOWN_AFTER_SECONDS after running is.
+    """
+    down, back = [], []
+    for name in WATCHED:
+        current = state(name, directory=directory, now=now)
+        silent = current["last_seen"] is not None and current["age_seconds"] > DOWN_AFTER_SECONDS
+        was_down = seen.get(name, False)
+        if silent and not was_down:
+            down.append(current)
+        elif was_down and current["running"]:
+            back.append(current)
+        seen[name] = silent or (was_down and not current["running"])
+    return down, back

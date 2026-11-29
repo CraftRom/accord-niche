@@ -58,6 +58,11 @@ class TelegramErrorHandler(logging.Handler):
         Саме місце, а не текст: у тексті бувають ідентифікатори замовлень
         і час, і тоді кожен повтор виглядав би новою помилкою.
         """
+        # One call site can report several things (e.g. which worker is down):
+        # ``extra={"alert_key": ...}`` keeps them apart.
+        key = getattr(record, "alert_key", None)
+        if key:
+            return hashlib.sha256(f"key:{key}".encode()).hexdigest()[:16]
         kind = record.exc_info[0].__name__ if record.exc_info else record.levelname
         raw = f"{record.pathname}:{record.lineno}:{kind}"
         return hashlib.sha256(raw.encode()).hexdigest()[:16]
@@ -108,6 +113,18 @@ class TelegramErrorHandler(logging.Handler):
         return "\n".join(parts)[:MAX_TEXT]
 
     # ------------------------------------------------------------ вихід
+
+    def notify(self, text: str, key: str) -> None:
+        """Плане повідомлення (не помилка), напр. «бот знову працює»."""
+        now = time.monotonic()
+        if self._sending or self._is_repeat(hashlib.sha256(f"key:{key}".encode()).hexdigest()[:16], now) \
+                or self._rate_exceeded(now):
+            return
+        try:
+            asyncio.get_running_loop().create_task(
+                self._deliver(f"🟢 <b>{self.service}</b>\n\n<b>{_escape(text)[:400]}</b>"))
+        except RuntimeError:
+            pass
 
     def emit(self, record: logging.LogRecord) -> None:
         if self._sending:
@@ -176,6 +193,13 @@ def _escape(text: str) -> str:
         .replace("<", "&lt;")
         .replace(">", "&gt;")
     )
+
+
+def notify(text: str, key: str) -> None:
+    """Надіслати непомилкове сповіщення через підключений обробник помилок."""
+    for handler in logging.getLogger().handlers:
+        if type(handler) is TelegramErrorHandler:
+            handler.notify(text, key)
 
 
 def attach(service: str) -> TelegramErrorHandler | None:

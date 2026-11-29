@@ -4,7 +4,7 @@ import {api} from '../api'
 import './storeAudit.css'
 
 const views = {
-  seo:'SEO-проблеми', catalog:'Каталог і товарні сторінки', orders:'Корзина та замовлення',
+  seo:'SEO-проблеми', catalog:'Каталог і товарні сторінки', orders:'Кошик і замовлення',
   profile:'Профіль і історія покупок', delivery:'Nova Poshta', dashboard:'Dashboard',
   miniapp:'Mini App', domains:'DNS і домени', security:'Безпека', manual:'Потребує ручної перевірки',
   fixed:'Виправлено', blockers:'Блокери релізу', release:'Готовність релізу',
