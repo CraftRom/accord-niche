@@ -11,3 +11,8 @@
 .audit-editor button {justify-self:start}
 .audit-editor :is(pre,dd) {white-space:pre-wrap;overflow-wrap:anywhere}
 .store-audit p {margin:.5rem 0}
+/* On a phone the 13 views took the whole first screen: one scrollable row. */
+@media (max-width: 760px) {
+  .store-audit nav {flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;scroll-snap-type:x proximity}
+  .store-audit nav a {flex:none;scroll-snap-align:start}
+}

@@ -2,7 +2,7 @@
 
 Публічний магазин: **https://accordniche.pp.ua/**. Telegram Mini App: **https://shop.accordniche.pp.ua/**. Панель: **https://dashboard.accordniche.pp.ua/**.
 
-Поточне оновлення **v1.50.1** — «Огляд магазину» в панелі знову відкривається (помилка «o is not a function» у production-збірці), збірка панелі перевіряється в CI. [Опис релізу](docs/releases/ACCORD_NICHE_v1.50.1_UA.md). Попереднє: [v1.50.0](docs/releases/ACCORD_NICHE_v1.50.0_UA.md) — фід Google Merchant Center і RSS блогу.
+Поточне оновлення **v1.51.0** — «Контроль магазину» в панелі (перевірки перед релізом з історією й доказами), aiogram 3.32 / pydantic 2.14 / SQLAlchemy 2.1, CI на main знову зелений. [Опис релізу](docs/releases/ACCORD_NICHE_v1.51.0_UA.md). Попереднє: [v1.50.1](docs/releases/ACCORD_NICHE_v1.50.1_UA.md).
 
 Оновлення **v1.48.7** — оновлення фреймворків: FastAPI 0.162, Starlette 1.10, Pydantic 2.13, Alembic 1.20, redis-py 8, Vite 8 у всіх застосунках, React 19 і recharts 3 у панелі (вітрина й Mini App свідомо лишаються на React 18 заради швидкості). [Опис релізу](docs/releases/ACCORD_NICHE_v1.48.7_UA.md).
 

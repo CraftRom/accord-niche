@@ -58,6 +58,8 @@ function data(path) {
   if (path === '/api/support/stats') return { open: 0, closed: 0, total: 0, clients: 0, unread: 0 }
   if (path === '/api/promos') return []
   if (path === '/api/broadcasts') return []
+  if (path === '/api/store-audit') return {"items": [{"id": "metadata", "details": {"title": "Метатеги й schema.org", "module": "seo", "route": "/aroma/…", "expected": "На товарній сторінці є title із назвою аромату, description, canonical та коректна Product/Offer розмітка з ціною.", "keyword": "", "symptom": "", "steps": "На товарній сторінці є title із назвою аромату, description, canonical та коректна Product/Offer розмітка з ціною.", "risk": "", "dependencies": "", "team": "", "link": "", "priority": "P1", "assessment": "assumption", "workflow": "open", "competitor": ""}, "environment": "production", "version": 0, "type": "auto", "result": "unknown", "status": "open", "checked": null, "actual": "", "log": "", "attempts": 0, "failed": false}, {"id": "cart", "details": {"title": "Кошик і оформлення", "module": "orders", "route": "/checkout", "expected": "Додати аромат, змінити кількість, оформити тестове замовлення й звірити підсумок у панелі.", "keyword": "", "symptom": "", "steps": "Додати аромат, змінити кількість, оформити тестове замовлення й звірити підсумок у панелі.", "risk": "", "dependencies": "", "team": "", "link": "", "priority": "P1", "assessment": "assumption", "workflow": "open", "competitor": ""}, "environment": "production", "version": 1, "type": "manual", "result": "fail", "status": "failed", "checked": "2026-11-28T08:00:00+00:00", "actual": "Підсумок не збігся", "log": "run 12", "attempts": 1, "failed": true}], "blockers": ["metadata", "cart"], "ready": false}
+  if (/\/api\/store-audit\/[^/]+\/history$/.test(path)) return []
   if (path === '/api/broadcasts/segments') return [{ type: 'all', label: 'Усі клієнти' }]
   if (path === '/api/blog/posts' || path === '/api/blog/comments') return { items: [], total: 0 }
   if (path === '/api/logs/services') return { services: ['api'], logDir: '/var/log/accord', usage: { totalBytes: 1000, budgetBytes: 10 ** 8, maxBytesPerFile: 10 ** 7, backupCount: 5 } }
@@ -70,7 +72,7 @@ function data(path) {
   return {}
 }
 
-const PAGES = ['/', '/orders', '/orders/41', '/catalog', '/customers', '/customers/5', '/support', '/promos', '/broadcasts', '/blog', '/documents', '/logs', '/settings', '/operators', '/backups', '/instructions']
+const PAGES = ['/', '/orders', '/orders/41', '/catalog', '/customers', '/customers/5', '/support', '/promos', '/broadcasts', '/blog', '/documents', '/logs', '/settings', '/operators', '/backups', '/instructions', '/store-audit']
 const WIDTHS = [320, 768, 1280]
 
 const browser = await chromium.launch()
