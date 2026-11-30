@@ -14,6 +14,8 @@ export function reviewsWord(count) {
 const decimal = value => String(value).replace('.', ',')
 const stars = value => '★'.repeat(value) + '☆'.repeat(5 - value)
 const PAGE = 10
+// An unexpected answer must not break the aroma page.
+const valid = data => data && Array.isArray(data.items) && Number.isFinite(data.total) ? data : null
 
 function ReviewForm({productId, shop, go, onSent}) {
   const [state, setState] = useState({loading: true})
@@ -24,7 +26,7 @@ function ReviewForm({productId, shop, go, onSent}) {
   useEffect(() => {
     if (!signedIn) { setState({loading: false}); return }
     let live = true
-    shop.request('/aromas/' + productId + '/reviews/mine').then(data => { if (live) setState({loading: false, ...data}) }).catch(() => live && setState({loading: false}))
+    shop.request('/aromas/' + productId + '/reviews/mine').then(data => { if (live) setState({loading: false, ...(data && typeof data === 'object' && !Array.isArray(data) ? data : {})}) }).catch(() => live && setState({loading: false}))
     return () => { live = false }
   }, [productId, signedIn])
   if (!signedIn) return <p className="review-note">Щоб залишити відгук, увійдіть у <SiteLink to="/profile" onNavigate={go}>профіль</SiteLink>.</p>
@@ -65,14 +67,14 @@ export function Reviews({productId, shop, go}) {
     let live = true
     setPage(null)
     fetch('/api/public/aromas/' + productId + '/reviews?limit=' + PAGE, {cache: 'no-store'})
-      .then(response => response.ok ? response.json() : null).then(data => live && setPage(data)).catch(() => {})
+      .then(response => response.ok ? response.json() : null).then(data => live && setPage(valid(data))).catch(() => {})
     return () => { live = false }
   }, [productId])
   async function loadMore() {
     setMore(true)
     try {
       const response = await fetch('/api/public/aromas/' + productId + '/reviews?limit=' + PAGE + '&offset=' + page.items.length, {cache: 'no-store'})
-      if (response.ok) { const data = await response.json(); setPage(old => ({...old, items: [...old.items, ...data.items]})) }
+      if (response.ok) { const data = valid(await response.json()); if (data) setPage(old => ({...old, items: [...old.items, ...data.items]})) }
     } finally { setMore(false) }
   }
   return <section className="reviews shell" aria-labelledby="reviews-title">

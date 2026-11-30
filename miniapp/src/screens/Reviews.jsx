@@ -14,6 +14,8 @@ function reviewsWord(count) {
   return ones === 1 ? 'відгук' : ones >= 2 && ones <= 4 ? 'відгуки' : 'відгуків'
 }
 const stars = (value) => '★'.repeat(value) + '☆'.repeat(5 - value)
+// An unexpected answer (old API, proxy page) must not break the product page.
+const valid = (data) => data && Array.isArray(data.items) && Number.isFinite(data.total) ? data : null
 
 export function Reviews({ productId }) {
   const [page, setPage] = useState(null)
@@ -24,13 +26,13 @@ export function Reviews({ productId }) {
   useEffect(() => {
     let live = true
     setPage(null); setMine(null)
-    api.reviews.list(productId).then((data) => live && setPage(data)).catch(() => {})
-    api.reviews.mine(productId).then((data) => live && setMine(data)).catch(() => live && setMine({ review: null }))
+    api.reviews.list(productId).then((data) => live && setPage(valid(data))).catch(() => {})
+    api.reviews.mine(productId).then((data) => live && setMine(data && typeof data === 'object' && !Array.isArray(data) ? data : { review: null })).catch(() => live && setMine({ review: null }))
     return () => { live = false }
   }, [productId])
   const more = async () => {
     setBusy(true)
-    try { const data = await api.reviews.list(productId, page.items.length); setPage((old) => ({ ...old, items: [...old.items, ...data.items] })) }
+    try { const data = valid(await api.reviews.list(productId, page.items.length)); if (data) setPage((old) => ({ ...old, items: [...old.items, ...data.items] })) }
     catch (err) { setError(err.message) } finally { setBusy(false) }
   }
   const submit = async (event) => {
