@@ -202,11 +202,15 @@ class CatalogMixin:
             self.s.add(row)
             try:
                 await self.s.commit()
-                return await self.get_product(row.id)
             except IntegrityError as exc:
                 await self.s.rollback()
                 if "sku" not in str(exc).lower() or attempt == 4:
                     raise
+                continue
+            # A new volume of an aroma counted in millilitres gets its stock from the bottle.
+            await self._sync_counted(row)
+            await self.s.commit()
+            return await self.get_product(row.id)
         raise RuntimeError("Не вдалося створити товар")
 
     async def get_product_by_sku(self, sku):
@@ -234,8 +238,17 @@ class CatalogMixin:
             setattr(row, key, value)
         if "name" in data:
             row.name_lower = data["name"].lower()
+        await self._sync_counted(row)
         await self.s.commit()
         return await self.get_product(product_id)
+
+    async def _sync_counted(self, row) -> None:
+        """An aroma counted in millilitres: a typed stock or a new volume follows the bottle."""
+        from shop.services import inventory
+        await self.s.flush()
+        counted = await inventory.pool(self.s, row, lock=True)
+        if counted is not None:
+            await inventory.sync(self.s, counted)
 
     async def adjust_stock(self, product_id, delta: int) -> Product | None:
         # Відʼємний зсув — це резерв товару, а не просто «не піти в мінус».
@@ -243,6 +256,19 @@ class CatalogMixin:
         # обом пройти перевірку залишку: другий теж створював замовлення,
         # а склад просто затискався в нуль. Тепер UPDATE виконується лише
         # якщо потрібна кількість реально ще є.
+        from shop.services import inventory
+        row = await self.s.scalar(select(m.Product).where(m.Product.id == product_id).with_for_update())
+        if row is not None and await inventory.pool(self.s, row) is not None:
+            # Counted in millilitres: the reserve takes the bottle's ml, every
+            # volume of the aroma is recomputed.
+            if delta < 0 and row.stock < -delta:
+                await self.s.rollback()
+                return None
+            if not await inventory.after_stock_change(self.s, row, delta):
+                await self.s.rollback()
+                return None
+            await self._commit()
+            return await self.get_product(product_id)
         query = update(m.Product).where(m.Product.id == product_id)
         if delta < 0:
             query = query.where(m.Product.stock >= -delta)
@@ -257,6 +283,10 @@ class CatalogMixin:
         if not row:
             return None
         row.stock = max(0, stock)
+        from shop.services import inventory
+        counted = await inventory.pool(self.s, row, lock=True)
+        if counted is not None:
+            await inventory.sync(self.s, counted)  # the bottle decides, not a typed number
         await self.s.commit()
         return await self.get_product(product_id)
 

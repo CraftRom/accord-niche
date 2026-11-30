@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from shop.repo.sql._common import *  # noqa: F401,F403
+from shop.services import inventory
 
 
 class OrdersMixin:
@@ -26,9 +27,11 @@ class OrdersMixin:
         try:
             await self.s.flush()
             for line in lines:
+                product = await self.s.get(m.Product, line.product_id) if line.product_id else None
                 self.s.add(m.OrderItem(
                     order_id=row.id, product_id=line.product_id,
                     name=line.name, price=line.price, qty=line.qty,
+                    unit_cost=await inventory.cost_for(self.s, product) if product else None,
                 ))
             await self.s.commit()
         except Exception:
@@ -145,6 +148,7 @@ class OrdersMixin:
             # отримати взаємний deadlock. Під lock повторно звіряємо active,
             # stock і ціну — validate_cart() був лише попереднім snapshot.
             locked_lines = []
+            unit_costs = {}
             for line in sorted(lines, key=lambda item: int(item.product_id)):
                 product = await self.s.scalar(
                     select(m.Product).where(m.Product.id == line.product_id).with_for_update()
@@ -158,6 +162,12 @@ class OrdersMixin:
                     return None, "cart"
                 locked_lines.append(CartLine(product_id=product.id, qty=line.qty, product=product))
                 product.stock = int(product.stock or 0) - int(line.qty)
+                # An aroma counted in millilitres: the bottle pays for this volume,
+                # and the other volumes of the same aroma shrink with it.
+                if not await inventory.after_stock_change(self.s, product, -int(line.qty)):
+                    await self.s.rollback()
+                    return None, "stock"
+                unit_costs[product.id] = await inventory.cost_for(self.s, product)
 
             if promo_id:
                 # Recheck scope against the current, locked products as well as
@@ -184,7 +194,7 @@ class OrdersMixin:
             for line in lines:
                 self.s.add(m.OrderItem(
                     order_id=row.id, product_id=line.product_id, name=line.name,
-                    price=line.price, qty=line.qty,
+                    price=line.price, qty=line.qty, unit_cost=unit_costs.get(line.product_id),
                 ))
 
             if promo_id:
@@ -495,6 +505,7 @@ class OrdersMixin:
                 )
                 if product:
                     product.stock = int(product.stock or 0) + int(item.qty or 0)
+                    await inventory.after_stock_change(self.s, product, int(item.qty or 0))
 
             crm_linked = business.has_crm_authority(row)
             if user_row:

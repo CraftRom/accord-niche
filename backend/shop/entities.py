@@ -129,6 +129,8 @@ class Product:
     longevity: int | None = None
     sillage: int | None = None
     gallery: str = ""
+    cost_price: Decimal | None = None
+    packaging_cost: Decimal | None = None
     updated_at: datetime | None = None
     # Активність бренду. is_active лишається індивідуальним прапорцем товару:
     # приховування бренду не переписує його, і повторне ввімкнення бренду не

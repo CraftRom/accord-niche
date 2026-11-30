@@ -10,3 +10,4 @@
 .commerce-publication{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:20px}.commerce-publication p{color:var(--muted);margin:7px 0;font-size:13px}
 .commerce-queue{min-width:0}
 .commerce-awaited-title{margin:18px 0 4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.margin-card{display:grid;gap:8px;margin:0 0 20px}.margin-card h3{margin:0}.margin-card-value{margin:0;font-size:14px}.margin-card-value strong{font-size:22px}.margin-card-top{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px}.margin-card-top li span:last-child{float:right;color:var(--muted)}

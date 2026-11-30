@@ -1,8 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useSearchParams } from 'react-router-dom'
-import { api } from '../api'
+import { api, getSession } from '../api'
 import CommerceWorkspace from '../components/CommerceWorkspace'
+import MarginCard from '../components/MarginCard'
+import { isAdministrativeRole } from '../roles'
 import { AnalyticsControls, MarketingMetrics, AnalyticsOrders, SpendEditor, dateInZone } from '../components/AnalyticsPanels'
 import { ManagedTable } from '../components/ManagedTable'
 import { ClosedPeriods } from '../components/ClosedPeriods'
@@ -211,6 +213,7 @@ export default function Overview() {
 
       {/* Зона 1: оперативна черга. Не залежить від періоду аналітики. */}
       {!snapshotMonth && <CommerceWorkspace/>}
+      {!snapshotMonth && isAdministrativeRole(getSession().role) && <MarginCard/>}
 
       {/* Зона 2: аналітика. Перемикач періоду стоїть тут, біля даних, на
           які він впливає, а не в шапці над оперативною чергою. */}

@@ -293,6 +293,10 @@ class Product(Base):
     longevity: Mapped[int | None] = mapped_column(Integer, nullable=True)
     sillage: Mapped[int | None] = mapped_column(Integer, nullable=True)
     gallery: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # Unit cost: entered by hand, or (for an aroma counted in millilitres)
+    # volume × cost per ml of its bottles + packaging (atomizer).
+    cost_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    packaging_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     # lastmod у sitemap.xml: змінюється з кожним збереженням товару.
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now(),
                                                         onupdate=func.now())
@@ -413,6 +417,8 @@ class OrderItem(Base):
     name: Mapped[str] = mapped_column(String(255))     # знімок на момент покупки
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     qty: Mapped[int] = mapped_column(Integer)
+    # Unit cost at the moment of sale (None — unknown): the margin in reports.
+    unit_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
 
     order: Mapped[Order] = relationship(back_populates="items")
 
@@ -800,6 +806,34 @@ class ProductReview(Base):
     moderated_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     moderated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     reply: Mapped[str] = mapped_column(String(1000), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AromaInventory(Base):
+    """Millilitres of an aroma in the shop's bottles («облік у мл»).
+
+    The stock of every volume (2, 5, 10 ml…) is derived from it: one bottle
+    serves all volumes, so selling 10 ml lowers what is left for 2 and 5 ml.
+    ``aroma_key`` is the storefront grouping key (brand:name without volume).
+    """
+    __tablename__ = "aroma_inventory"
+    aroma_key: Mapped[str] = mapped_column(String(255), primary_key=True)
+    ml: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    cost_per_ml: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class InventoryMove(Base):
+    """A bottle received, a write-off or a correction of an aroma's millilitres."""
+    __tablename__ = "inventory_moves"
+    __table_args__ = (Index("ix_inventory_moves_aroma", "aroma_key", "id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    aroma_key: Mapped[str] = mapped_column(String(255))
+    kind: Mapped[str] = mapped_column(String(16))
+    ml: Mapped[int] = mapped_column(Integer)
+    cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    label: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    actor: Mapped[str] = mapped_column(String(64), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

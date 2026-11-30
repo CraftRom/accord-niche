@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from fastapi.responses import Response
 
 from api.auth import Principal, require_admin, require_staff
-from api.schemas import BrandIn, BrandOut, BrandPatch, ProductIn, ProductOut, ProductPatch, StockDeltaIn, StockIn
+from api.schemas import AdminProductOut, BrandIn, BrandOut, BrandPatch, ProductIn, ProductPatch, StockDeltaIn, StockIn
 from shop.repo.base import Repository
 from shop.repo.factory import get_repo
 from shop.services import aroma_seo
@@ -76,12 +76,12 @@ async def purge_product(product_id: int, repo: Repository = Depends(get_repo)):
 
 
 class ProductPage(BaseModel):
-    items:list[ProductOut]
+    items:list[AdminProductOut]
     total:int
     limit:int
     offset:int
 
-@router.get("/products", response_model=list[ProductOut] | ProductPage)
+@router.get("/products", response_model=list[AdminProductOut] | ProductPage)
 async def list_products(brand_id: int | None = Query(None, gt=0),
                         search: str | None = Query(None,max_length=160), only_active: bool = False,
                         is_new: bool | None = None, is_sale: bool | None = None,
@@ -98,7 +98,7 @@ async def list_products(brand_id: int | None = Query(None, gt=0),
     return dict(items=items,total=await repo.count_products(**filters),limit=limit,offset=offset)
 
 
-@router.post("/products", response_model=ProductOut, status_code=201)
+@router.post("/products", response_model=AdminProductOut, status_code=201)
 async def create_product(data: ProductIn, who: Principal = Depends(require_admin), repo: Repository = Depends(get_repo)):
     payload = _aroma_payload(data.model_dump(), clear_missing=False)
     payload.pop("sku", None)
@@ -133,7 +133,7 @@ async def product_photo(product_id: int, repo: Repository = Depends(get_repo)):
     return Response(content, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
-@router.get("/products/{product_id}", response_model=ProductOut)
+@router.get("/products/{product_id}", response_model=AdminProductOut)
 async def get_product(product_id: int, repo: Repository = Depends(get_repo)):
     found = await repo.get_product(product_id)
     if not found:
@@ -184,14 +184,17 @@ async def _save_product(product_id, payload, repo):
     return product
 
 
-@router.put("/products/{product_id}", response_model=ProductOut, dependencies=[Depends(require_admin)])
+@router.put("/products/{product_id}", response_model=AdminProductOut, dependencies=[Depends(require_admin)])
 async def update_product(product_id: int, data: ProductIn, repo: Repository = Depends(get_repo)):
     payload = _aroma_payload(data.model_dump(), clear_missing=False)
     payload.pop("sku", None)
+    for key in ("cost_price", "packaging_cost"):
+        if payload.get(key) is None:
+            payload.pop(key, None)  # an old client's PUT must not wipe the costs
     return await _save_product(product_id, payload, repo)
 
 
-@router.patch("/products/{product_id}", response_model=ProductOut, dependencies=[Depends(require_admin)])
+@router.patch("/products/{product_id}", response_model=AdminProductOut, dependencies=[Depends(require_admin)])
 async def patch_product(product_id: int, data: ProductPatch, repo: Repository = Depends(get_repo)):
     payload = _aroma_payload(data.model_dump(exclude_unset=True), clear_missing=True)
     if "photo_url" in payload:
@@ -199,7 +202,7 @@ async def patch_product(product_id: int, data: ProductPatch, repo: Repository = 
     return await _save_product(product_id, payload, repo)
 
 
-@router.patch("/products/{product_id}/stock", response_model=ProductOut, dependencies=[Depends(require_admin)])
+@router.patch("/products/{product_id}/stock", response_model=AdminProductOut, dependencies=[Depends(require_admin)])
 async def set_stock(product_id: int, data: StockIn, repo: Repository = Depends(get_repo)):
     product = await repo.set_stock(product_id, data.stock)
     if not product:
@@ -207,7 +210,7 @@ async def set_stock(product_id: int, data: StockIn, repo: Repository = Depends(g
     return product
 
 
-@router.patch("/products/{product_id}/stock-delta", response_model=ProductOut, dependencies=[Depends(require_admin)])
+@router.patch("/products/{product_id}/stock-delta", response_model=AdminProductOut, dependencies=[Depends(require_admin)])
 async def adjust_stock(product_id: int, data: StockDeltaIn, repo: Repository = Depends(get_repo)):
     if data.delta == 0:
         product = await repo.get_product(product_id)

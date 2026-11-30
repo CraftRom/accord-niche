@@ -2,7 +2,7 @@
 
 Публічний магазин: **https://accordniche.pp.ua/**. Telegram Mini App: **https://shop.accordniche.pp.ua/**. Панель: **https://dashboard.accordniche.pp.ua/**.
 
-Поточне оновлення **v1.55.0** — галерея фото аромату, сезон / час доби / стійкість / шлейф у картці, фільтрах каталогу, Mini App і розмітці Google. [Опис релізу](docs/releases/ACCORD_NICHE_v1.55.0_UA.md). План: [docs/PLAN_PERFUME_2026-11-30_UA.md](docs/PLAN_PERFUME_2026-11-30_UA.md).
+Поточне оновлення **v1.56.0** — облік флаконів у мілілітрах (залишки всіх обʼємів з одного флакона), собівартість і маржа за 30 днів. [Опис релізу](docs/releases/ACCORD_NICHE_v1.56.0_UA.md). План: [docs/PLAN_PERFUME_2026-11-30_UA.md](docs/PLAN_PERFUME_2026-11-30_UA.md).
 
 Оновлення **v1.48.7** — оновлення фреймворків: FastAPI 0.162, Starlette 1.10, Pydantic 2.13, Alembic 1.20, redis-py 8, Vite 8 у всіх застосунках, React 19 і recharts 3 у панелі (вітрина й Mini App свідомо лишаються на React 18 заради швидкості). [Опис релізу](docs/releases/ACCORD_NICHE_v1.48.7_UA.md).
 

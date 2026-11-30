@@ -327,6 +327,7 @@ def _product(row, parent_active: bool = True) -> Product | None:
         is_featured=bool(row.is_featured),
         **{key: getattr(row, key) or "" for key in AROMA_TEXT_FIELDS},
         release_year=row.release_year, longevity=row.longevity, sillage=row.sillage,
+        cost_price=row.cost_price, packaging_cost=row.packaging_cost,
         updated_at=row.updated_at,
     )
 

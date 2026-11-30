@@ -58,6 +58,7 @@ function data(path) {
   if (path === '/api/support/stats') return { open: 0, closed: 0, total: 0, clients: 0, unread: 0 }
   if (path === '/api/promos') return []
   if (path === '/api/broadcasts') return []
+  if (path === '/api/inventory/margin') return { days: 30, revenue: '18900.00', covered_revenue: '16300.00', cost: '11100.00', margin: '5200.00', margin_percent: 31.9, unknown_cost_revenue: '2600.00', top: [{ name: 'Creed Aventus 5 мл', qty: 12, revenue: '7080.00', cost: '5580.00', margin: '1500.00' }] }
   if (path === '/api/reviews/settings') return { review_mode: 'manual' }
   if (path === '/api/reviews') return { total: 2, counts: { pending: 2, approved: 5, rejected: 1 }, items: [
     { id: 7, product_id: 1, product: 'Creed Aventus 5 мл', author_name: 'Олена К.', rating: 5, longevity: 4, sillage: 3, body: 'Тримається весь день, шлейф помірний.', status: 'pending', verified: true, flags: '', reply: '', moderation_note: '', created_at: '2026-11-29T10:00:00Z' },
