@@ -285,6 +285,14 @@ class Product(Base):
     base_notes: Mapped[str] = mapped_column(String(500), default="", server_default="")
     perfumer: Mapped[str] = mapped_column(String(120), default="", server_default="")
     release_year: Mapped[int | None] = mapped_column(Integer)
+    # Aroma character shown on the card and used by filters (shared by all volumes):
+    # seasons «spring,summer,autumn,winter», time of day «day,evening»,
+    # declared longevity and sillage 1–5, extra photos (one URL per line).
+    seasons: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    day_time: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    longevity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sillage: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    gallery: Mapped[str] = mapped_column(Text, default="", server_default="")
     # lastmod у sitemap.xml: змінюється з кожним збереженням товару.
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now(),
                                                         onupdate=func.now())

@@ -124,6 +124,11 @@ class Product:
     base_notes: str = ""
     perfumer: str = ""
     release_year: int | None = None
+    seasons: str = ""
+    day_time: str = ""
+    longevity: int | None = None
+    sillage: int | None = None
+    gallery: str = ""
     updated_at: datetime | None = None
     # Активність бренду. is_active лишається індивідуальним прапорцем товару:
     # приховування бренду не переписує його, і повторне ввімкнення бренду не

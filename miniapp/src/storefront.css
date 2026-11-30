@@ -269,3 +269,10 @@
 .review-rating input { position: absolute; inset: 0; opacity: 0; margin: 0; }
 .review-rating label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .review-field { display: grid; gap: 6px; font-size: 13px; color: var(--tg-hint); }
+/* «Про аромат»: facts and extra photos */
+.aroma-facts dl { display: grid; gap: 8px; margin: 0; }
+.aroma-facts dl > div { display: grid; grid-template-columns: 40% 1fr; gap: 10px; }
+.aroma-facts dt { color: var(--tg-hint); font-size: 13px; }
+.aroma-facts dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.aroma-gallery { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; }
+.aroma-gallery img { flex: none; width: 96px; height: 96px; object-fit: contain; border-radius: 10px; background: var(--accent-soft); }

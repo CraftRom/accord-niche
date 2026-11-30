@@ -309,7 +309,7 @@ def _published():
 
 # Текстові SEO-поля й картка аромату (порожній рядок = не задано).
 AROMA_TEXT_FIELDS = ("seo_title", "seo_description", "image_alt", "concentration", "fragrance_family",
-                     "top_notes", "heart_notes", "base_notes", "perfumer")
+                     "top_notes", "heart_notes", "base_notes", "perfumer", "seasons", "day_time", "gallery")
 
 
 def _product(row, parent_active: bool = True) -> Product | None:
@@ -326,7 +326,8 @@ def _product(row, parent_active: bool = True) -> Product | None:
         brand=row.brand or "", gender=row.gender or "unisex", volume_ml=row.volume_ml,
         is_featured=bool(row.is_featured),
         **{key: getattr(row, key) or "" for key in AROMA_TEXT_FIELDS},
-        release_year=row.release_year, updated_at=row.updated_at,
+        release_year=row.release_year, longevity=row.longevity, sillage=row.sillage,
+        updated_at=row.updated_at,
     )
 
 

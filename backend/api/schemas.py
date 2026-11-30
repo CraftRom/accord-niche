@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -95,6 +97,23 @@ def _seo_clean(value):
     return " ".join(value.split())
 
 
+SEASONS = ("spring", "summer", "autumn", "winter")
+DAY_TIMES = ("day", "evening")
+GALLERY_LIMIT = 8
+GALLERY_URL = re.compile(r"^(?:/media/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|gif)|https://[^\s<>\"']{4,500})$")
+
+
+def _choices(value, allowed, message):
+    """«summer, spring» or a list → canonical «spring,summer»; '' clears."""
+    if value is None:
+        return None
+    items = value if isinstance(value, list) else str(value).replace(";", ",").split(",")
+    chosen = {str(item).strip().casefold() for item in items if str(item).strip()}
+    if chosen - set(allowed):
+        raise ValueError(message)
+    return ",".join(item for item in allowed if item in chosen)
+
+
 class AromaSeoFields(BaseModel):
     """SEO та картка аромату. None — не змінювати (старі клієнти й імпорт)."""
     seo_title: str | None = Field(None, max_length=120)
@@ -107,6 +126,37 @@ class AromaSeoFields(BaseModel):
     base_notes: str | None = Field(None, max_length=500)
     perfumer: str | None = Field(None, max_length=120)
     release_year: int | None = Field(None, ge=1700, le=2100)
+    # Aroma character: «spring,summer», «day,evening», 1–5, photo URLs one per line.
+    seasons: str | None = Field(None, max_length=40)
+    day_time: str | None = Field(None, max_length=20)
+    longevity: int | None = Field(None, ge=1, le=5)
+    sillage: int | None = Field(None, ge=1, le=5)
+    gallery: str | None = Field(None, max_length=4000)
+
+    @field_validator("seasons", mode="before")
+    @classmethod
+    def known_seasons(cls, value):
+        return _choices(value, SEASONS, "Невідомий сезон")
+
+    @field_validator("day_time", mode="before")
+    @classmethod
+    def known_day_time(cls, value):
+        return _choices(value, DAY_TIMES, "Невідомий час доби")
+
+    @field_validator("gallery", mode="before")
+    @classmethod
+    def gallery_urls(cls, value):
+        if value is None:
+            return None
+        if isinstance(value, list):
+            value = "\n".join(str(item) for item in value)
+        urls = [line.strip() for line in str(value).replace(",", "\n").splitlines() if line.strip()]
+        if len(urls) > GALLERY_LIMIT:
+            raise ValueError(f"У галереї до {GALLERY_LIMIT} фото")
+        for url in urls:
+            if not GALLERY_URL.fullmatch(url):
+                raise ValueError("Фото галереї: завантажене зображення (/media/…) або адреса https://")
+        return "\n".join(dict.fromkeys(urls))
 
     @field_validator("seo_title", "seo_description", "image_alt", "fragrance_family", "top_notes",
                      "heart_notes", "base_notes", "perfumer", mode="before")

@@ -16,8 +16,9 @@ from shop import models as m
 from shop.services.storefront import aroma_name, normalized
 
 TEXT_FIELDS = ("seo_title", "seo_description", "image_alt", "concentration", "fragrance_family",
-               "top_notes", "heart_notes", "base_notes", "perfumer")
-FIELDS = TEXT_FIELDS + ("release_year",)
+               "top_notes", "heart_notes", "base_notes", "perfumer", "seasons", "day_time", "gallery")
+NUMBER_FIELDS = ("release_year", "longevity", "sillage")
+FIELDS = TEXT_FIELDS + NUMBER_FIELDS
 CONCENTRATION_NAMES = {
     "parfum": "Parfum", "extrait": "Extrait de Parfum", "edp": "Eau de Parfum", "edt": "Eau de Toilette",
     "edc": "Eau de Cologne", "cologne": "Cologne", "oil": "Парфумована олія", "other": "",
@@ -61,7 +62,7 @@ def first_value(products, field):
         value = getattr(product, field, None)
         if value not in (None, ""):
             return value
-    return None if field == "release_year" else ""
+    return None if field in NUMBER_FIELDS else ""
 
 
 async def siblings(repo, product_id: int) -> list:

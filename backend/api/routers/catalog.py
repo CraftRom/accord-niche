@@ -146,7 +146,7 @@ def _aroma_payload(payload: dict, *, clear_missing: bool) -> dict:
     for key in aroma_seo.FIELDS:
         if key not in payload:
             continue
-        if payload[key] is None and key != "release_year":
+        if payload[key] is None and key not in aroma_seo.NUMBER_FIELDS:
             if clear_missing:
                 payload[key] = ""
             else:

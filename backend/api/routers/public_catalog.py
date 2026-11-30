@@ -10,7 +10,7 @@ import re
 import os
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from typing import Literal
 
 from shop.repo.base import Repository
@@ -245,6 +245,20 @@ class PublicAroma(BaseModel):
     # Published reviews of all volumes: average stars and their number.
     rating: float | None = None
     rating_count: int = 0
+    # Character: seasons «spring,summer», time of day «day,evening», 1–5 scales.
+    seasons: str = ''
+    day_time: str = ''
+    longevity: int | None = None
+    sillage: int | None = None
+    # Extra photos (bottle, box, atomizer); the main photo stays in «image».
+    gallery: list[str] = []
+
+    @field_validator('gallery', mode='before')
+    @classmethod
+    def gallery_list(cls, value):
+        if isinstance(value, str):
+            return [line for line in (part.strip() for part in value.splitlines()) if line]
+        return value or []
 
 
 class AromaPage(BaseModel):
@@ -291,6 +305,8 @@ async def aromas(
     gender: Literal['', 'male', 'female', 'unisex'] = '',
     available: bool = False, volume: int | None = Query(None, gt=0, le=10000),
     family: str = Query('', max_length=100), note: str = Query('', max_length=60),
+    season: Literal['', 'spring', 'summer', 'autumn', 'winter'] = '',
+    day_time: Literal['', 'day', 'evening'] = '',
     kind: Literal['all', 'sets', 'new', 'hits', 'recommended'] = 'all',
     sort: Literal['recommended', 'popular', 'new', 'price_asc', 'price_desc', 'name'] = 'recommended',
     limit: int = Query(24, ge=1, le=48), offset: int = Query(0, ge=0),
@@ -305,6 +321,8 @@ async def aromas(
     groups = [g for g in all_groups if
         (not needle or needle in aroma_match.searchable(g)) and
         aroma_match.matches(g, note=note, family_name=family) and
+        (not season or season in (g.get('seasons') or '').split(',')) and
+        (not day_time or day_time in (g.get('day_time') or '').split(',')) and
         (not brand or g['brand'] == brand) and (not gender or g['gender'] == gender) and
         (not available or g['stock'] > 0) and
         (not volume or any(p.volume_ml == volume and (not available or p.stock > 0) for p in g['variants'])) and

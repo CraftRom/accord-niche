@@ -1,4 +1,5 @@
 import { SiteLink } from '../router'
+import { character } from './character'
 
 // Perfume card: concentration, family and the notes pyramid. Search engines
 // read the same values from JSON-LD; shoppers decide by them.
@@ -14,7 +15,7 @@ function NoteLinks({value, filter, go}) {
 
 export function AromaDetails({group, go}) {
   const facts = [['Концентрація', CONCENTRATION[group.concentration]], ['Сімейство', group.fragrance_family, 'family'],
-    ['Парфумер', group.perfumer], ['Рік випуску', group.release_year]].filter(([, value]) => value)
+    ['Парфумер', group.perfumer], ['Рік випуску', group.release_year], ...character(group)].filter(([, value]) => value)
   const notes = [['Верхні ноти', group.top_notes], ['Ноти серця', group.heart_notes], ['Базові ноти', group.base_notes]]
     .filter(([, value]) => value)
   if (!facts.length && !notes.length) return null

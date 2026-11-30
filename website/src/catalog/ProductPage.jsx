@@ -35,10 +35,24 @@ export function Detail({id, go, add, shop}) {
   }, [group?.id])
   const crumbs = group ? [['Головна', '/'], ['Каталог', '/catalog'], ...(group.brand ? [[group.brand, '/catalog?brand=' + encodeURIComponent(group.brand)]] : []), [group.name]] : []
   return <main>{group ? <Breadcrumbs items={crumbs} go={go}/> : <div className="shell detail-back"><button onClick={() => go('/catalog')}>← Усі аромати</button></div>}<div className="shell"><RequestStatus request={request}/></div>
-    {group && current && <><section className="shell detail-grid"><ImageTile item={{...current, name: group.name, image: current.photo_url || current.photo_endpoint || group.image, brand:group.brand, image_alt: group.image_alt}} priority sizes="(max-width: 750px) 100vw, 50vw"/><div className="detail-text"><p className="eyebrow">{group.brand}</p><h1>{group.name}</h1><p className="detail-kind">{genderName[group.gender] || 'унісекс'}</p>
+    {group && current && <><section className="shell detail-grid"><Gallery main={current.photo_url || current.photo_endpoint || group.image} extra={group.gallery || []} item={{...current, name: group.name, brand:group.brand, image_alt: group.image_alt}}/><div className="detail-text"><p className="eyebrow">{group.brand}</p><h1>{group.name}</h1><p className="detail-kind">{genderName[group.gender] || 'унісекс'}</p>
       {group.bestseller_rank && group.bestseller_rank <= 8 && <p className="detail-hit">Хіт продажів · за останні 90 днів</p>}{group.description && <p className="detail-description">{group.description}</p>}<AromaDetails group={group} go={go}/>
       <div className="variant-group"><h2 id="variant-title">Оберіть об’єм</h2><div className="variant-buttons" role="group" aria-labelledby="variant-title">{group.variants.map(product => <button key={product.id} aria-pressed={current.id === product.id} className={current.id === product.id ? 'selected' : ''} onClick={() => {picked.current = product.id;setSku(product.id);go(aromaPath(group, product.id), {replace:true, scroll:false})}}><span>{product.volume_ml ? product.volume_ml + ' мл' : product.name}</span><small>{product.stock > 0 ? money(product.price) : 'Немає'}</small></button>)}</div></div>
       <div className="detail-buy"><div><span>{current.volume_ml ? 'ЦІНА ЗА ' + current.volume_ml + ' МЛ' : 'ЦІНА'}</span>{current.is_sale && current.old_price && <del>{money(current.old_price)}</del>}<strong>{money(current.price)}</strong>{current.volume_ml > 0 && <p>{money(Number(current.price) / current.volume_ml)} / мл</p>}<p className={'detail-stock' + (current.stock > 0 ? ' in-stock' : '')}>{current.stock > 0 ? 'У наявності' : 'Немає в наявності'}</p></div>{current.stock > 0 ? <button className="btn primary" onClick={() => add({...current, brand:group.brand})}>ДОДАТИ В КОШИК</button> : <StockAlert product={current} shop={shop} go={go}/>}</div><p className="microcopy">Ціна й наявність перевіряються повторно під час оформлення.</p></div></section>
       <Reviews productId={group.id} shop={shop} go={go}/>
       <ProductSection title="Схожі аромати" description={group.fragrance_family ? 'Схожі ноти та сімейство: ' + group.fragrance_family.toLowerCase() : undefined} items={request.data.related} go={go} to={group.fragrance_family ? '/catalog?family=' + encodeURIComponent(group.fragrance_family) : '/catalog'}/></>}</main>
+}
+
+
+// Main photo with thumbnails of the extra photos (bottle, box, atomizer).
+function Gallery({main, extra, item}) {
+  const photos = [main, ...extra].filter((url, index, all) => url && all.indexOf(url) === index)
+  const [shown, setShown] = useState(0)
+  useEffect(() => setShown(0), [main, extra.join('\n')])
+  const name = [item.brand, item.name].filter(Boolean).join(' ')
+  const image = photos[shown] || main
+  return <div className="detail-media">
+    <ImageTile item={{...item, image, image_alt: shown ? name + ' — фото ' + (shown + 1) : item.image_alt}} priority sizes="(max-width: 750px) 100vw, 50vw"/>
+    {photos.length > 1 && <div className="detail-thumbs" role="group" aria-label="Фото аромату">{photos.map((url, index) => <button key={url} type="button" aria-pressed={shown === index} aria-label={'Фото ' + (index + 1) + ' з ' + photos.length} onClick={() => setShown(index)}><img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"/></button>)}</div>}
+  </div>
 }
