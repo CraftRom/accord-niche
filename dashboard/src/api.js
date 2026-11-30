@@ -233,6 +233,13 @@ export const api = {
     moderationSettings: () => request('/blog/moderation-settings'),
     saveModerationSettings: (body) => request('/blog/moderation-settings', {method:'PUT',body}),
   },
+  inventory: {
+    get: (productId) => request('/inventory/products/' + productId),
+    receive: (productId, body) => request('/inventory/products/' + productId + '/receipts', {method: 'POST', body}),
+    writeOff: (productId, body) => request('/inventory/products/' + productId + '/write-offs', {method: 'POST', body}),
+    disable: (productId) => request('/inventory/products/' + productId, {method: 'DELETE'}),
+    margin: (days) => request('/inventory/margin', {params: {days}}),
+  },
   reviews: {
     list: (status) => request('/reviews', {params: {status}}),
     moderate: (id, body) => request('/reviews/' + id + '/moderate', {method: 'POST', body}),

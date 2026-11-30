@@ -4,6 +4,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { api, isAdmin } from '../api'
 import { useProductImage } from '../components/catalog/useProductImage'
 import { ErrorBar, Field, Info, Loading, money, useToast } from '../components/ui'
+import InventoryBlock from '../components/catalog/InventoryBlock'
 import { AromaFields, BrandFields, CONCENTRATIONS, DAY_TIMES, GalleryFields, LONGEVITY, SEASONS, SILLAGE, galleryList, DescriptionField, DisplayFields, PriceFields, ProductImageField, PerfumeFields, SeoFields, aromaPayload, perfumePayload, seoPayload, changeField, brandPayload, pricePayload, validateAroma } from '../components/catalog/ProductFields'
 import { PageHeader } from '../components/page'
 import { StateBadge } from '../components/StateBadge'
@@ -76,6 +77,8 @@ export default function CatalogProduct() {
       <EditBlock {...props} title="Галерея" payload={(f) => ({ gallery: f.gallery || '' })} fields={(f, set) => <GalleryFields form={f} setForm={set} />}>{galleryList(product.gallery).length ? <p>{galleryList(product.gallery).length} додаткових фото</p> : <p className="muted">Додаткових фото немає</p>}</EditBlock>
       <EditBlock {...props} title="Про аромат" payload={aromaPayload} validate={validateAroma} fields={(f, set) => <AromaFields form={f} setForm={set} />}><AromaSummary product={product} /></EditBlock>
       <EditBlock {...props} title="SEO та пошук" payload={seoPayload} fields={(f, set) => <SeoFields form={f} setForm={set} brandName={product.brand} productId={product.id} />}><SeoSummary product={product} /></EditBlock>
+      <EditBlock {...props} title="Собівартість" payload={(f) => ({ cost_price: f.cost_price === '' || f.cost_price == null ? null : String(f.cost_price), packaging_cost: f.packaging_cost === '' || f.packaging_cost == null ? null : String(f.packaging_cost) })} fields={(f, set) => <div className="grid k2"><Field label="Собівартість одиниці, ₴" hint="Якщо облік у мл вимкнено"><input className="input" aria-label="Собівартість одиниці" type="number" min="0" step="0.01" value={f.cost_price ?? ''} onChange={changeField(set, 'cost_price')} /></Field><Field label="Атомайзер і пакування, ₴" hint="Додається до ціни мілілітрів"><input className="input" aria-label="Атомайзер і пакування" type="number" min="0" step="0.01" value={f.packaging_cost ?? ''} onChange={changeField(set, 'packaging_cost')} /></Field></div>}><p>{product.cost_price != null ? 'Собівартість одиниці: ' + product.cost_price + ' ₴' : 'Собівартість одиниці не вказано'}{product.packaging_cost != null ? ' · атомайзер: ' + product.packaging_cost + ' ₴' : ''}</p></EditBlock>
+      <InventoryBlock productId={product.id} onChanged={() => setRetry((n) => n + 1)} />
       <div className="catalog-description-block"><EditBlock {...props} title="Опис" payload={(f) => ({ description: f.description || null })} fields={(f, set) => <DescriptionField form={f} setForm={set} />}><p className="catalog-detail-description">{product.description || 'Опис не додано'}</p></EditBlock></div>
     </div>
   </div>

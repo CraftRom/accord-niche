@@ -198,6 +198,10 @@ class ProductIn(AromaSeoFields):
     is_active: bool = True
     is_new: bool = False
     is_sale: bool = False
+    # Unit cost and atomizer cost (dashboard only; never sent to shoppers).
+    # None in a PUT keeps the stored value.
+    cost_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
+    packaging_cost: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
 
     @field_validator("name")
     @classmethod
@@ -220,6 +224,8 @@ class ProductPatch(AromaSeoFields):
     price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
     old_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
     stock: int | None = Field(None, ge=0)
+    cost_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
+    packaging_cost: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
     photo_url: str | None = Field(None, max_length=512)
     sort_order: int | None = None
     is_active: bool | None = None
@@ -241,12 +247,21 @@ class ProductPatch(AromaSeoFields):
 class ProductOut(ORMModel, ProductIn):
     id: int
     photo_file_id: str | None = Field(None, exclude=True)
+    # The Mini App reads this model: purchase costs never leave the dashboard.
+    cost_price: Decimal | None = Field(None, exclude=True)
+    packaging_cost: Decimal | None = Field(None, exclude=True)
     updated_at: datetime | None = None
 
     @computed_field
     @property
     def has_photo(self) -> bool:
         return bool(self.photo_file_id or self.photo_url)
+
+
+class AdminProductOut(ProductOut):
+    """The dashboard's view of a product: with unit and packaging costs."""
+    cost_price: Decimal | None = None
+    packaging_cost: Decimal | None = None
 
 
 class StockIn(BaseModel):

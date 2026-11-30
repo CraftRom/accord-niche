@@ -340,6 +340,8 @@ from api.routers import reviews as reviews_router
 app.include_router(reviews_router.web, prefix='/api/web', tags=['reviews'])
 app.include_router(reviews_router.mini, prefix='/api/shop', tags=['reviews'])
 app.include_router(reviews_router.admin, prefix='/api/reviews', tags=['reviews-admin'])
+from api.routers import inventory as inventory_router
+app.include_router(inventory_router.router, prefix='/api/inventory', tags=['inventory'])
 app.include_router(legal_router.admin, prefix='/api/legal', tags=['legal-admin'])
 app.include_router(legal_router.public, prefix='/api/public', tags=['legal'])
 # The Mini App host only serves /api/shop/*: the same read-only documents there.
