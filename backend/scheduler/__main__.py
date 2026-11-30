@@ -22,8 +22,8 @@ from shop.config import settings
 from shop.services.salesdrive_reconciler import ACTIVE_REFRESH_SECONDS
 from shop.logging_setup import setup as setup_logging
 from scheduler.tasks import (
-    announce_scheduled_posts, refresh_salesdrive_orders, run_backup_if_due, run_due_broadcasts,
-    run_housekeeping, sync_salesdrive,
+    announce_scheduled_posts, deliver_stock_alerts, refresh_salesdrive_orders, report_stock,
+    run_backup_if_due, run_due_broadcasts, run_housekeeping, sync_salesdrive,
 )
 
 setup_logging("scheduler")
@@ -43,6 +43,8 @@ BACKUP_CHECK_SECONDS = 300
 HOUSEKEEPING_SECONDS = 24 * 3600
 SEO_ANNOUNCE_SECONDS = 300
 WATCHDOG_SECONDS = 60
+STOCK_ALERT_SECONDS = 120
+STOCK_REPORT_SECONDS = 600
 
 
 def _due(state: dict, key: str, interval: float, *, now: float | None = None) -> bool:
@@ -129,6 +131,18 @@ async def tick(state: dict) -> None:
             check_workers(state.setdefault("watchdog", {}))
         except Exception:
             log.exception("Помилка під час перевірки виконавців")
+
+    # «Повідомити про наявність» і звіт про склад для адміністраторів.
+    if _due(state, "stock_alerts_next_at", STOCK_ALERT_SECONDS, now=now_mono):
+        try:
+            await deliver_stock_alerts()
+        except Exception:
+            log.exception("Помилка під час сповіщень про наявність")
+    if _due(state, "stock_report_next_at", STOCK_REPORT_SECONDS, now=now_mono):
+        try:
+            await report_stock(state)
+        except Exception:
+            log.exception("Помилка під час звіту про склад")
 
     # Відкладені статті блогу: повідомити пошуковики (IndexNow), коли вони вийшли.
     if _due(state, "seo_announce_next_at", SEO_ANNOUNCE_SECONDS, now=now_mono):

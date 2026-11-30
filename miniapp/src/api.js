@@ -422,6 +422,12 @@ export const api = {
       ),
   },
 
+  // «Повідомити про наявність»: the bot writes when a sold-out SKU is back.
+  stockAlerts: {
+    list: () => request('/stock-alerts'),
+    add: (productId) => request('/stock-alerts', { method: 'POST', body: { product_id: productId } }),
+    remove: (productId) => request(`/stock-alerts/${productId}`, { method: 'DELETE' }),
+  },
   wishlists: {
     list: () => request('/wishlists'),
     create: (name) => request('/wishlists', { method: 'POST', body: { name } }),

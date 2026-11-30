@@ -793,3 +793,43 @@ async def delivery_warehouses(city_ref: str=Query('', max_length=64),
     except np.NovaPoshtaError:
         return {'items': [], 'manual': True}
     return {'items':[{'ref':x.ref,'label':x.label,'number':x.number} for x in found], 'manual':False}
+
+
+# ---------------------------------------------------------------- «Повідомити про наявність»
+# Delivered by the shop bot, so the website account must be linked to Telegram.
+
+class StockAlertIn(BaseModel):
+    product_id: int = Field(gt=0)
+
+
+@router.get('/stock-alerts')
+async def stock_alerts(request: Request, repo: Repository = Depends(get_repo)):
+    from shop.services import stock_alerts as alerts
+    account = await _account(request, repo)
+    if not account:
+        return {'product_ids': [], 'signed_in': False, 'telegram': False}
+    return {'product_ids': await alerts.waiting_ids(repo, await _owned_user_ids(repo, account)),
+            'signed_in': True, 'telegram': bool(account.linked_telegram_user_id)}
+
+
+@router.post('/stock-alerts', status_code=201)
+async def subscribe_stock(data: StockAlertIn, request: Request, repo: Repository = Depends(get_repo)):
+    from shop.services import stock_alerts as alerts
+    _require_csrf(request)
+    account = await _required_account(request, repo)
+    if not account.linked_telegram_user_id:
+        raise HTTPException(409, 'Під’єднайте Telegram у профілі — сповіщення про наявність надсилає наш бот')
+    try:
+        await alerts.subscribe(repo, account.linked_telegram_user_id, data.product_id)
+    except alerts.StockAlertError as exc:
+        raise HTTPException(exc.status, str(exc)) from None
+    return {'product_id': data.product_id, 'waiting': True}
+
+
+@router.delete('/stock-alerts/{product_id}', status_code=204)
+async def unsubscribe_stock(product_id: int, request: Request, repo: Repository = Depends(get_repo)):
+    from shop.services import stock_alerts as alerts
+    _require_csrf(request)
+    account = await _required_account(request, repo)
+    for user_id in await _owned_user_ids(repo, account):
+        await alerts.unsubscribe(repo, user_id, product_id)

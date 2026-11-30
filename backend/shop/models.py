@@ -766,6 +766,24 @@ class Wishlist(Base):
     product_ids: Mapped[list] = mapped_column(JsonType, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+class StockAlert(Base):
+    """«Повідомити про наявність»: a customer waits for one sold-out SKU.
+
+    Delivered by the bot to the customer's Telegram (Mini App users, or a
+    website account linked to Telegram) once the SKU is back; ``notified_at``
+    is then set and a new subscription is needed for the next time.
+    """
+    __tablename__ = "stock_alerts"
+    __table_args__ = (UniqueConstraint("user_id", "product_id", name="uq_stock_alert_user_product"),
+                      Index("ix_stock_alerts_pending", "product_id", "notified_at"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class DashboardSession(Base):
     """Only a digest of the opaque browser cookie is persisted."""
     __tablename__ = "dashboard_sessions"

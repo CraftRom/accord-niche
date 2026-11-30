@@ -305,3 +305,24 @@ async def announce_scheduled_posts(state: dict) -> int:
     if urls:
         await indexnow._send(urls + [seo.ORIGIN + "/blog", seo.ORIGIN + "/sitemap.xml"])
     return len(urls)
+
+
+async def deliver_stock_alerts() -> dict:
+    """«Повідомити про наявність»: tell waiting customers a SKU is back."""
+    from shop.services import stock_alerts
+    if not settings.bot_token:
+        return {"skipped": "no_bot"}
+    async with open_repo() as repo:
+        shop = await get_shop_settings(repo)
+        return await stock_alerts.deliver(repo, shop_name=shop.shop_name or "ACCORD NICHE")
+
+
+async def report_stock(state: dict) -> str | None:
+    """Tell the admin channel which SKUs newly ran low or sold out."""
+    from shop import alerts
+    from shop.services import stock_alerts
+    async with open_repo() as repo:
+        text = await stock_alerts.stock_report(repo, state.setdefault("stock_levels", {}))
+    if text:
+        alerts.notify(text, "stock:" + str(hash(text)), icon="📦")
+    return text
