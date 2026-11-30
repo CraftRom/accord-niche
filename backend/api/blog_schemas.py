@@ -166,6 +166,8 @@ class ModerationSettingsIn(BaseModel):
 
 
 class ModerationSettingsOut(ModerationSettingsIn):
+    # Edited on the «Відгуки» page; shown here read-only.
+    review_mode: Literal['manual','buyers'] = 'manual'
     updated_by: str = ''
     updated_at: datetime | None = None
 

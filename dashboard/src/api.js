@@ -233,6 +233,12 @@ export const api = {
     moderationSettings: () => request('/blog/moderation-settings'),
     saveModerationSettings: (body) => request('/blog/moderation-settings', {method:'PUT',body}),
   },
+  reviews: {
+    list: (status) => request('/reviews', {params: {status}}),
+    moderate: (id, body) => request('/reviews/' + id + '/moderate', {method: 'POST', body}),
+    settings: () => request('/reviews/settings'),
+    saveSettings: (body) => request('/reviews/settings', {method: 'PUT', body}),
+  },
   legal: {
     list: () => request('/legal'),
     save: (key, body) => request('/legal/' + key, { method: 'PUT', body: { body } }),

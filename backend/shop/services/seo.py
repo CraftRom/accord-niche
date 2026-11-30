@@ -258,6 +258,10 @@ def _aroma_ld(group, url, image, description, skus: dict) -> list[dict]:
     if properties:
         common["additionalProperty"] = properties
     common["category"] = "Health & Beauty > Personal Care > Cosmetics > Perfume & Cologne"
+    if group.get("rating_count"):
+        # Published reviews are shown on the same page, as Google requires.
+        common["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": f"{group['rating']:.1f}",
+                                     "reviewCount": group["rating_count"], "bestRating": "5", "worstRating": "1"}
 
     def offer(product, offer_url):
         return {"@type": "Offer", "url": offer_url, "priceCurrency": "UAH", "price": _money(product.price),

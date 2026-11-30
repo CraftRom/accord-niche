@@ -242,6 +242,9 @@ class PublicAroma(BaseModel):
     base_notes: str = ''
     perfumer: str = ''
     release_year: int | None = None
+    # Published reviews of all volumes: average stars and their number.
+    rating: float | None = None
+    rating_count: int = 0
 
 
 class AromaPage(BaseModel):
@@ -360,3 +363,16 @@ async def cart_products(ids: str = Query('', max_length=600), repo: Repository =
         raise HTTPException(422, 'Некоректний ідентифікатор товару')
     products = await repo.products_by_ids(list(selected))
     return [public_product(p) for p in products if p.is_published and p.price > 0]
+
+
+@router.get('/aromas/{product_id}/reviews')
+async def aroma_reviews(product_id: int, response: Response, offset: int = Query(0, ge=0, le=10000),
+                        limit: int = Query(10, ge=1, le=30), repo: Repository = Depends(get_repo)):
+    """Published reviews of an aroma (all volumes) with the average and distribution."""
+    from shop.services import reviews
+    try:
+        page = await reviews.public_page(repo, product_id, offset=offset, limit=limit)
+    except reviews.ReviewError as exc:
+        raise HTTPException(exc.status, str(exc)) from None
+    response.headers['Cache-Control'] = 'no-store'
+    return page

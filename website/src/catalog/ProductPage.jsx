@@ -8,6 +8,7 @@ import { useStoreRequest } from '../useStoreRequest'
 import { AromaDetails, Breadcrumbs } from './AromaDetails'
 import { aromaPath } from './aromaPath'
 import { StockAlert } from './StockAlert'
+import { Reviews } from './Reviews'
 
 export function Detail({id, go, add, shop}) {
   const request = useStoreRequest('/api/public/aromas/' + id)
@@ -38,5 +39,6 @@ export function Detail({id, go, add, shop}) {
       {group.bestseller_rank && group.bestseller_rank <= 8 && <p className="detail-hit">Хіт продажів · за останні 90 днів</p>}{group.description && <p className="detail-description">{group.description}</p>}<AromaDetails group={group} go={go}/>
       <div className="variant-group"><h2 id="variant-title">Оберіть об’єм</h2><div className="variant-buttons" role="group" aria-labelledby="variant-title">{group.variants.map(product => <button key={product.id} aria-pressed={current.id === product.id} className={current.id === product.id ? 'selected' : ''} onClick={() => {picked.current = product.id;setSku(product.id);go(aromaPath(group, product.id), {replace:true, scroll:false})}}><span>{product.volume_ml ? product.volume_ml + ' мл' : product.name}</span><small>{product.stock > 0 ? money(product.price) : 'Немає'}</small></button>)}</div></div>
       <div className="detail-buy"><div><span>{current.volume_ml ? 'ЦІНА ЗА ' + current.volume_ml + ' МЛ' : 'ЦІНА'}</span>{current.is_sale && current.old_price && <del>{money(current.old_price)}</del>}<strong>{money(current.price)}</strong>{current.volume_ml > 0 && <p>{money(Number(current.price) / current.volume_ml)} / мл</p>}<p className={'detail-stock' + (current.stock > 0 ? ' in-stock' : '')}>{current.stock > 0 ? 'У наявності' : 'Немає в наявності'}</p></div>{current.stock > 0 ? <button className="btn primary" onClick={() => add({...current, brand:group.brand})}>ДОДАТИ В КОШИК</button> : <StockAlert product={current} shop={shop} go={go}/>}</div><p className="microcopy">Ціна й наявність перевіряються повторно під час оформлення.</p></div></section>
+      <Reviews productId={group.id} shop={shop} go={go}/>
       <ProductSection title="Схожі аромати" description={group.fragrance_family ? 'Схожі ноти та сімейство: ' + group.fragrance_family.toLowerCase() : undefined} items={request.data.related} go={go} to={group.fragrance_family ? '/catalog?family=' + encodeURIComponent(group.fragrance_family) : '/catalog'}/></>}</main>
 }

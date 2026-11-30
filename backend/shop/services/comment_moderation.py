@@ -23,7 +23,7 @@ _LINK = re.compile(r"(?:https?://|www\.)\S+|\b[a-z0-9-]{2,}\.(?:com|net|org|ua|r
 _EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
 _PHONE = re.compile(r"(?<!\d)(?:\+?\d[\s()-]*){10,13}(?!\d)")
 DEFAULTS = dict(mode="manual", trusted_after=3, stop_words="", stop_word_action="hold", hold_links=True,
-                updated_by="", updated_at=None)
+                review_mode="manual", updated_by="", updated_at=None)
 
 
 def now():
