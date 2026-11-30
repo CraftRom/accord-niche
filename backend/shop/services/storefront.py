@@ -85,7 +85,10 @@ async def snapshot(repo, serialize):
     async def load():
         now = datetime.now(timezone.utc)
         products, sales = await repo.storefront_data(now - timedelta(days=WINDOW_DAYS), now)
-        result = {'groups': group_catalog(products, sales, serialize), 'updated_at': now.isoformat()}
+        groups = group_catalog(products, sales, serialize)
+        from shop.services import reviews
+        reviews.attach(groups, await reviews.ratings(repo))
+        result = {'groups': groups, 'updated_at': now.isoformat()}
         if engine is not None:
             _cache[engine] = (time.monotonic(), result)
         return result

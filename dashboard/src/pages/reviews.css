@@ -1,0 +1,11 @@
+.reviews-page{display:grid;gap:14px;max-width:960px}
+.review-mode{display:grid;gap:6px;max-width:420px;font-size:13px;color:var(--muted)}
+.review-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.review-card{display:grid;gap:8px}
+.review-card-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.review-card-stars{color:var(--amber);letter-spacing:.08em;white-space:nowrap}
+.review-card-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--muted);margin:0}
+.review-flag{padding:2px 8px;border-radius:999px;background:var(--panel-2);color:var(--amber);font-size:12px}
+.review-card-body,.review-card-reply{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.review-card-reply{padding:8px 12px;border-left:2px solid var(--amber);background:var(--panel-2)}
+.review-card-answer{display:grid;gap:6px;font-size:13px;color:var(--muted)}

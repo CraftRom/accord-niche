@@ -311,3 +311,34 @@ a.section-link,a.product-link{display:block}
 .stock-alert .btn{white-space:normal;text-align:center}
 .stock-alert-note{font-size:12px;line-height:1.55;color:var(--text-subtle)}
 .stock-alert-note a{text-decoration:underline}
+/* Aroma reviews */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.reviews{display:grid;gap:22px;padding-block:10px 70px}
+.reviews-summary{display:grid;gap:12px;max-width:520px}
+.reviews-average{font-size:15px;color:#4D4B47}.reviews-average strong{font-size:34px;font-weight:500;color:#151515;margin-right:6px}
+.reviews-bars{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.reviews-bars li{display:grid;grid-template-columns:42px 1fr 32px;gap:10px;align-items:center;font-size:12px;color:var(--text-subtle)}
+.reviews-bar{height:6px;background:#EFEAE3;display:block}.reviews-bar>span{display:block;height:100%;background:#A8977A}
+.reviews-list{list-style:none;padding:0;margin:0;display:grid;gap:0;max-width:760px}
+.reviews-list>li{padding:18px 0;border-top:1px solid #E8E2DB;display:grid;gap:6px}
+.review-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
+.review-stars-static{color:#8A6D3B;letter-spacing:.08em}
+.review-badge{font-size:12px;letter-spacing:.06em;padding:3px 8px;background:#F5F1EB;color:#5E5242}
+.review-meta,.review-note{font-size:12px;color:var(--text-subtle);line-height:1.6}
+.review-note a{text-decoration:underline}
+.review-body{font-size:14px;line-height:1.75;color:#3E3B36;white-space:pre-wrap;overflow-wrap:anywhere}
+.review-reply{font-size:13px;line-height:1.7;color:#4D4B47;padding:10px 14px;background:#F8F6F2;border-left:2px solid #A8977A}
+.review-form{display:grid;gap:16px;max-width:560px;padding-top:10px;border-top:1px solid #E8E2DB}
+.review-form h3{font-size:18px;font-weight:500}
+.review-form label{display:grid;gap:8px;font-size:12px;color:#7C7366}
+.review-form select,.review-form textarea{font:inherit;font-size:14px;padding:10px 12px;border:1px solid #DEDBD6;background:white;color:#272522;border-radius:0}
+.review-form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.review-stars{border:0;padding:0;margin:0;display:flex;gap:4px}
+.review-stars legend{font-size:12px;color:#7C7366;margin-bottom:8px;padding:0}
+.review-stars label{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;font-size:26px;color:#757068;cursor:pointer;position:relative}
+.review-stars label.is-on{color:#8A6D3B}
+.review-stars input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.review-stars label:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.review-error{font-size:13px;color:var(--text-danger)}
+.card-rating{display:block;font-size:12px;color:#8A6D3B;margin:-6px 0 8px}
+@media(max-width:560px){.review-form-row{grid-template-columns:1fr}}

@@ -766,6 +766,35 @@ class Wishlist(Base):
     product_ids: Mapped[list] = mapped_column(JsonType, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+class ProductReview(Base):
+    """A customer's review of an aroma: rating, longevity, sillage and text.
+
+    Stored against the SKU the customer reviewed; the public pages group all
+    volumes of an aroma together. One review per customer per aroma.
+    ``verified`` — the customer bought this aroma here (a completed sale).
+    """
+    __tablename__ = "product_reviews"
+    __table_args__ = (Index("ix_product_reviews_public", "product_id", "status", "id"),
+                      Index("ix_product_reviews_moderation", "status", "created_at", "id"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    author_name: Mapped[str] = mapped_column(String(120))
+    rating: Mapped[int] = mapped_column(Integer)
+    longevity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sillage: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    body: Mapped[str] = mapped_column(String(2000), default="", server_default="")
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")
+    flags: Mapped[str] = mapped_column(String(64), default="", server_default="")
+    moderation_note: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    moderated_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    moderated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    reply: Mapped[str] = mapped_column(String(1000), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class StockAlert(Base):
     """«Повідомити про наявність»: a customer waits for one sold-out SKU.
 
@@ -969,6 +998,9 @@ class BlogModerationSettings(Base):
     # reject — коментар зі стоп-словом відхиляється одразу; hold — лишається в черзі з позначкою.
     stop_word_action: Mapped[str] = mapped_column(String(16), default="hold", server_default="hold")
     hold_links: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    # Product reviews: manual — every review is checked; buyers — reviews from
+    # customers who bought the aroma are published at once (flags still hold).
+    review_mode: Mapped[str] = mapped_column(String(16), default="manual", server_default="manual")
     updated_by: Mapped[str] = mapped_column(String(64), default="", server_default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

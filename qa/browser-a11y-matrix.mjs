@@ -58,6 +58,10 @@ function data(path) {
   if (path === '/api/support/stats') return { open: 0, closed: 0, total: 0, clients: 0, unread: 0 }
   if (path === '/api/promos') return []
   if (path === '/api/broadcasts') return []
+  if (path === '/api/reviews/settings') return { review_mode: 'manual' }
+  if (path === '/api/reviews') return { total: 2, counts: { pending: 2, approved: 5, rejected: 1 }, items: [
+    { id: 7, product_id: 1, product: 'Creed Aventus 5 мл', author_name: 'Олена К.', rating: 5, longevity: 4, sillage: 3, body: 'Тримається весь день, шлейф помірний.', status: 'pending', verified: true, flags: '', reply: '', moderation_note: '', created_at: '2026-11-29T10:00:00Z' },
+    { id: 8, product_id: 2, product: 'Creed Aventus 10 мл', author_name: 'Ігор', rating: 2, longevity: null, sillage: null, body: 'Дешевше на example.com', status: 'pending', verified: false, flags: 'link', reply: '', moderation_note: '', created_at: '2026-11-29T11:00:00Z' }] }
   if (path === '/api/store-audit') return {"items": [{"id": "metadata", "details": {"title": "Метатеги й schema.org", "module": "seo", "route": "/aroma/…", "expected": "На товарній сторінці є title із назвою аромату, description, canonical та коректна Product/Offer розмітка з ціною.", "keyword": "", "symptom": "", "steps": "На товарній сторінці є title із назвою аромату, description, canonical та коректна Product/Offer розмітка з ціною.", "risk": "", "dependencies": "", "team": "", "link": "", "priority": "P1", "assessment": "assumption", "workflow": "open", "competitor": ""}, "environment": "production", "version": 0, "type": "auto", "result": "unknown", "status": "open", "checked": null, "actual": "", "log": "", "attempts": 0, "failed": false}, {"id": "cart", "details": {"title": "Кошик і оформлення", "module": "orders", "route": "/checkout", "expected": "Додати аромат, змінити кількість, оформити тестове замовлення й звірити підсумок у панелі.", "keyword": "", "symptom": "", "steps": "Додати аромат, змінити кількість, оформити тестове замовлення й звірити підсумок у панелі.", "risk": "", "dependencies": "", "team": "", "link": "", "priority": "P1", "assessment": "assumption", "workflow": "open", "competitor": ""}, "environment": "production", "version": 1, "type": "manual", "result": "fail", "status": "failed", "checked": "2026-11-28T08:00:00+00:00", "actual": "Підсумок не збігся", "log": "run 12", "attempts": 1, "failed": true}], "blockers": ["metadata", "cart"], "ready": false}
   if (/\/api\/store-audit\/[^/]+\/history$/.test(path)) return []
   if (path === '/api/broadcasts/segments') return [{ type: 'all', label: 'Усі клієнти' }]
@@ -72,7 +76,7 @@ function data(path) {
   return {}
 }
 
-const PAGES = ['/', '/orders', '/orders/41', '/catalog', '/customers', '/customers/5', '/support', '/promos', '/broadcasts', '/blog', '/documents', '/logs', '/settings', '/operators', '/backups', '/instructions', '/store-audit']
+const PAGES = ['/', '/orders', '/orders/41', '/catalog', '/customers', '/customers/5', '/support', '/promos', '/broadcasts', '/blog', '/documents', '/logs', '/settings', '/operators', '/backups', '/instructions', '/store-audit', '/reviews']
 const WIDTHS = [320, 768, 1280]
 
 const browser = await chromium.launch()

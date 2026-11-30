@@ -422,6 +422,11 @@ export const api = {
       ),
   },
 
+  reviews: {
+    list: (productId, offset = 0) => request(`/products/${productId}/reviews?limit=5&offset=${offset}`),
+    mine: (productId) => request(`/products/${productId}/reviews/mine`),
+    add: (productId, body) => request(`/products/${productId}/reviews`, { method: 'POST', body }),
+  },
   // «Повідомити про наявність»: the bot writes when a sold-out SKU is back.
   stockAlerts: {
     list: () => request('/stock-alerts'),

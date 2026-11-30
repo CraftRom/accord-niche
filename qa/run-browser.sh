@@ -58,6 +58,8 @@ elif [[ "${QA_BROWSER_SUITE:-all}" == "a11y" ]]; then
   node qa/browser-website-stage5.mjs
 elif [[ "${QA_BROWSER_SUITE:-all}" == "stock-alert" ]]; then
   node qa/browser-stock-alert.mjs
+elif [[ "${QA_BROWSER_SUITE:-all}" == "reviews" ]]; then
+  node qa/browser-reviews.mjs
 else
   node qa/browser-promo-codes.mjs
   node qa/browser-support-history.mjs
@@ -86,4 +88,5 @@ else
   node qa/browser-website-motion.mjs
   node qa/browser-website-stage5.mjs
   node qa/browser-stock-alert.mjs
+  node qa/browser-reviews.mjs
 fi
