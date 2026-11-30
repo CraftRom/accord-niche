@@ -65,17 +65,8 @@ def _due(state: dict, key: str, interval: float, *, now: float | None = None) ->
 
 def check_workers(seen: dict) -> None:
     """Одне сповіщення, коли виконавець замовк, і одне — коли повернувся."""
-    from shop import alerts
-    from shop.worker_health import outages
-    down, back = outages(seen)
-    for worker in down:
-        log.error("%s не відповідає вже %s хв (остання позначка пульсу). Перевірте: "
-                  "bash deploy/domains.sh ps; bash deploy/domains.sh logs --tail=100 %s",
-                  worker["title"], worker["age_seconds"] // 60, worker["service"],
-                  extra={"alert_key": "worker-down:" + worker["service"]})
-    for worker in back:
-        log.warning("%s знову працює", worker["title"])
-        alerts.notify(f"{worker['title']} знову працює.", "worker-back:" + worker["service"])
+    from shop.worker_health import report
+    report(seen, log)
 
 
 async def tick(state: dict) -> None:
