@@ -513,6 +513,25 @@ bash deploy/domains.sh logs api | grep -i 'ACCORD_ANDROID\|ACCORD_GOOGLE_ANDROID
   пристрої: `adb shell pm verify-app-links --re-verify ua.accordniche.shop`, стан —
   `adb shell pm get-app-links ua.accordniche.shop` (має бути `verified`).
 
+## Моніторинг
+
+Усередині сервера виконавці стежать один за одним: планувальник — за ботом і виконавцем копій, бот — за
+планувальником. Якщо один із них мовчить понад 5 хвилин, в адмінський Telegram-канал приходить «🔴 … не відповідає»,
+після відновлення — «🟢 … знову працює».
+
+Якщо зупиниться весь сервер або API, писати в Telegram буде нікому. Для цього потрібен **зовнішній монітор**
+(безкоштовні UptimeRobot, Better Stack тощо):
+
+- **URL:** `https://dashboard.accordniche.pp.ua/api/health?deep=1`, перевірка кожні 5 хв.
+- **Відповідь:** 200 `{"status":"ok"}` — усе гаразд; **503** `{"status":"degraded"}` — не відповідає база або
+  замовк бот, планувальник чи виконавець копій (лише ті, що вже працювали). Без `?deep=1` — проста перевірка, що API
+  живе.
+- Другий монітор — `https://accordniche.pp.ua/` (сайт для покупців).
+- Сповіщення монітора — у Telegram або на пошту власника.
+
+Подробиці збою: `bash deploy/domains.sh ps` і `bash deploy/domains.sh logs --tail=100 <service>`; у панелі —
+«Налаштування» → «Система» → стан модулів.
+
 ## Оновлення
 
 ```bash
