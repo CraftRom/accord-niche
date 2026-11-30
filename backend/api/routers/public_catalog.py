@@ -251,6 +251,8 @@ class AromaPage(BaseModel):
     offset: int
     brands: list[str]
     volumes: list[int]
+    families: list[str] = []
+    notes: list[str] = []
     updated_at: str
 
 
@@ -285,17 +287,21 @@ async def aromas(
     response: Response, q: str = Query('', max_length=120), brand: str = Query('', max_length=100),
     gender: Literal['', 'male', 'female', 'unisex'] = '',
     available: bool = False, volume: int | None = Query(None, gt=0, le=10000),
+    family: str = Query('', max_length=100), note: str = Query('', max_length=60),
     kind: Literal['all', 'sets', 'new', 'hits', 'recommended'] = 'all',
     sort: Literal['recommended', 'popular', 'new', 'price_asc', 'price_desc', 'name'] = 'recommended',
     limit: int = Query(24, ge=1, le=48), offset: int = Query(0, ge=0),
     repo: Repository = Depends(get_repo),
 ):
+    from shop.services import aroma_match
     from shop.services.storefront import snapshot, sorted_groups
     data = await snapshot(repo, public_product)
     all_groups = data['groups']
     needle = q.strip().casefold()
+    # Search also finds notes and families: «ананас», «уд», «шкіра», «фужерні».
     groups = [g for g in all_groups if
-        (not needle or needle in (g['brand'] + ' ' + g['name']).casefold()) and
+        (not needle or needle in aroma_match.searchable(g)) and
+        aroma_match.matches(g, note=note, family_name=family) and
         (not brand or g['brand'] == brand) and (not gender or g['gender'] == gender) and
         (not available or g['stock'] > 0) and
         (not volume or any(p.volume_ml == volume and (not available or p.stock > 0) for p in g['variants'])) and
@@ -318,9 +324,11 @@ async def aromas(
         groups=selected
     groups = sorted_groups(groups, 'popular' if kind == 'hits' else sort)
     response.headers['Cache-Control'] = 'no-store'
+    families, notes = aroma_match.facets(all_groups)
     return AromaPage(items=groups[offset:offset+limit], total=len(groups), limit=limit, offset=offset,
         brands=sorted({g['brand'] for g in all_groups if g['brand']}, key=str.casefold),
-        volumes=sorted({v for g in all_groups for v in g['volumes']}), updated_at=data['updated_at'])
+        volumes=sorted({v for g in all_groups for v in g['volumes']}), families=families, notes=notes,
+        updated_at=data['updated_at'])
 
 
 class AromaDetail(BaseModel):
@@ -330,15 +338,15 @@ class AromaDetail(BaseModel):
 
 @router.get('/aromas/{product_id}', response_model=AromaDetail)
 async def aroma_detail(product_id: int, response: Response, repo: Repository = Depends(get_repo)):
-    from shop.services.storefront import snapshot, sorted_groups
+    from shop.services.storefront import snapshot
     groups = (await snapshot(repo, public_product))['groups']
     group = next((g for g in groups if any(p.id == product_id for p in g['variants'])), None)
     if group is None:
         raise HTTPException(404, 'Товар не знайдено')
-    related = [g for g in groups if g['key'] != group['key'] and g['stock'] > 0 and
-               ((group['brand'] and g['brand'] == group['brand']) or g['gender'] == group['gender'])]
+    from shop.services.aroma_match import similar
+    # Similar by notes and family first; brand or gender only fill the rest.
     response.headers['Cache-Control'] = 'no-store'
-    return AromaDetail(item=group, related=sorted_groups(related)[:4])
+    return AromaDetail(item=group, related=similar(group, groups, limit=4))
 
 
 @router.get('/products', response_model=list[PublicProduct])
