@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { Photo } from '../photo'
 import { StoreIcon } from '../StoreIcon'
 import { ProductCard } from './Catalog'
-import { haptic } from '../telegram'
+import { haptic, notify } from '../telegram'
 import { catalogPrice, hasSaleStatus } from '../catalogModel'
 
 function stockNote(stock) {
@@ -28,6 +28,24 @@ export function ProductPage({ config, product, cart, onCartChange, onBack, onCar
   const price = Number(product.price)
   const longDescription = (product.description || '').length > 280
   const viewed = recentProducts.filter((p) => p.id !== product.id).slice(0, 6)
+  const [waiting, setWaiting] = useState(false)
+  const [alertNote, setAlertNote] = useState('')
+  useEffect(() => {
+    setAlertNote('')
+    if (!out) return
+    let live = true
+    api.stockAlerts.list().then((data) => { if (live) setWaiting((data.product_ids || []).includes(product.id)) }).catch(() => {})
+    return () => { live = false }
+  }, [product.id, out])
+  const toggleAlert = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      if (waiting) { await api.stockAlerts.remove(product.id); setWaiting(false); setAlertNote('Сповіщення скасовано.') }
+      else { await api.stockAlerts.add(product.id); setWaiting(true); setAlertNote('Напишемо в цей чат, щойно товар з’явиться.'); notify('success') }
+    } catch (err) { setError(err.message) }
+    finally { setBusy(false) }
+  }
 
   const change = async (delta, id = product.id) => {
     if (changing.current) return
@@ -99,10 +117,12 @@ export function ProductPage({ config, product, cart, onCartChange, onBack, onCar
                   <button onClick={() => change(1)} disabled={busy || out || qty >= product.stock} aria-label="Більше">+</button>
                 </div>
                 <button className="primary" onClick={onCart}>До кошика</button>
-              </> : <button className="primary" disabled={out || busy} onClick={() => change(1)}>{out ? 'Немає в наявності' : 'Додати в кошик'}</button>}
+              </> : out ? <button className={waiting ? 'secondary' : 'primary'} aria-pressed={waiting} disabled={busy} onClick={toggleAlert}>{waiting ? 'Чекаємо наявності · скасувати' : 'Повідомити про наявність'}</button>
+                : <button className="primary" disabled={busy} onClick={() => change(1)}>Додати в кошик</button>}
             </div>
           </div>
           {error && <div className="banner warn" role="alert">{error}</div>}
+          {alertNote && <p className="hint" role="status">{alertNote}</p>}
           <section className="detail-copy">
             <h2>Опис товару</h2>
             {product.description ? <p id="product-description" className={`detail-description ${longDescription && !expanded ? 'is-collapsed' : ''}`}>{product.description}</p> : <p className="hint">Опис поки не додано.</p>}

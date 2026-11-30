@@ -114,7 +114,7 @@ class TelegramErrorHandler(logging.Handler):
 
     # ------------------------------------------------------------ вихід
 
-    def notify(self, text: str, key: str) -> None:
+    def notify(self, text: str, key: str, icon: str = "🟢") -> None:
         """Плане повідомлення (не помилка), напр. «бот знову працює»."""
         now = time.monotonic()
         if self._sending or self._is_repeat(hashlib.sha256(f"key:{key}".encode()).hexdigest()[:16], now) \
@@ -122,7 +122,7 @@ class TelegramErrorHandler(logging.Handler):
             return
         try:
             asyncio.get_running_loop().create_task(
-                self._deliver(f"🟢 <b>{self.service}</b>\n\n<b>{_escape(text)[:400]}</b>"))
+                self._deliver(f"{icon} <b>{self.service}</b>\n\n{_escape(text)[:MAX_TEXT - 100]}"))
         except RuntimeError:
             pass
 
@@ -195,11 +195,11 @@ def _escape(text: str) -> str:
     )
 
 
-def notify(text: str, key: str) -> None:
+def notify(text: str, key: str, icon: str = "🟢") -> None:
     """Надіслати непомилкове сповіщення через підключений обробник помилок."""
     for handler in logging.getLogger().handlers:
         if type(handler) is TelegramErrorHandler:
-            handler.notify(text, key)
+            handler.notify(text, key, icon)
 
 
 def attach(service: str) -> TelegramErrorHandler | None:

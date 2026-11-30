@@ -45,12 +45,17 @@ async def workspace(repo,*,can_moderate=False,low_stock=3):
         count_if(and_(sellable,photos)).label('missing_photos')))).mappings().one()
     pending=(await repo.s.scalars(select(m.Order).where(queue_condition('new')).order_by(m.Order.created_at,m.Order.id).limit(6))).all()
     products=(await repo.s.scalars(select(m.Product).where(sellable,m.Product.stock>0,m.Product.stock<=low_stock).order_by(m.Product.stock,m.Product.id).limit(8))).all()
+    # «Повідомити про наявність»: what to restock first.
+    waiting=func.count(m.StockAlert.id).label('waiting')
+    awaited=(await repo.s.execute(select(m.Product,waiting).join(m.StockAlert,m.StockAlert.product_id==m.Product.id)
+        .where(m.StockAlert.notified_at.is_(None)).group_by(m.Product.id).order_by(waiting.desc(),m.Product.id).limit(8))).all()
     result={'generated_at':datetime.now(timezone.utc),'orders':dict(orders),'channels':{key:int(channels.get(key,0)) for key in ['website','app','miniapp','bot','unknown']},
         'stock':dict(stock),'low_stock_threshold':low_stock,
         'queue':[{'id':row.id,'name':row.contact_name or 'Покупець','phone':row.contact_phone or '',
             'total':str(row.total),'status':row.status.value,'created_at':aware(row.created_at),
             'attribution':{key:(row.attribution or {}).get(key,'') for key in ['source','channel','session_id']}} for row in pending],
-        'products':[{'id':row.id,'name':row.name,'brand':row.brand,'stock':row.stock,'price':str(row.price)} for row in products]}
+        'products':[{'id':row.id,'name':row.name,'brand':row.brand,'stock':row.stock,'price':str(row.price)} for row in products],
+        'awaited':[{'id':row.id,'name':row.name,'brand':row.brand,'stock':row.stock,'waiting':int(count)} for row,count in awaited]}
     if can_moderate:
         result['pending_comments']=int(await repo.s.scalar(select(func.count()).select_from(m.BlogComment).where(m.BlogComment.status=='pending')) or 0)
     return result

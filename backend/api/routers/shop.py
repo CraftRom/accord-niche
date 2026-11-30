@@ -1524,3 +1524,33 @@ async def checkout(
         # чат замовлення, під конкретну суму й актуальну картку.
         card_number=None, card_holder=None,
     )
+
+
+# ---------------------------------------------------------------- «Повідомити про наявність»
+
+class StockAlertIn(BaseModel):
+    product_id: int = Field(gt=0)
+
+
+@router.get("/stock-alerts")
+async def stock_alerts(user: User = Depends(require_webapp_user), repo: Repository = Depends(get_repo)):
+    from shop.services import stock_alerts as alerts
+    return {"product_ids": await alerts.waiting_ids(repo, [user.id])}
+
+
+@router.post("/stock-alerts", status_code=201)
+async def subscribe_stock(data: StockAlertIn, user: User = Depends(require_webapp_user),
+                          repo: Repository = Depends(get_repo)):
+    from shop.services import stock_alerts as alerts
+    try:
+        await alerts.subscribe(repo, user.id, data.product_id)
+    except alerts.StockAlertError as exc:
+        raise HTTPException(exc.status, str(exc)) from None
+    return {"product_id": data.product_id, "waiting": True}
+
+
+@router.delete("/stock-alerts/{product_id}", status_code=204)
+async def unsubscribe_stock(product_id: int, user: User = Depends(require_webapp_user),
+                            repo: Repository = Depends(get_repo)):
+    from shop.services import stock_alerts as alerts
+    await alerts.unsubscribe(repo, user.id, product_id)
