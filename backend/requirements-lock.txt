@@ -37,7 +37,7 @@ propcache==0.5.4
 pycparser==3.12
 pydantic==2.14.3
 pydantic-core==2.50.4
-pydantic-settings==2.16.2
+pydantic-settings==2.16.3
 pyjwt==2.15.1
 python-dotenv==1.2.4
 python-multipart==0.0.33
