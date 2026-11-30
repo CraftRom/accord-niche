@@ -251,10 +251,14 @@ def _aroma_ld(group, url, image, description, skus: dict) -> list[dict]:
             value = CONCENTRATION_NAMES.get(value or "", "")
         if value not in (None, ""):
             properties.append({"@type": "PropertyValue", "name": label, "value": str(value)})
+    from shop.services.aroma_character import describe, gallery
+    for label, value in describe(group):
+        properties.append({"@type": "PropertyValue", "name": label, "value": value})
     common = {"brand": {"@type": "Brand", "name": group["brand"]}} if group["brand"] else {}
     common["audience"] = {"@type": "PeopleAudience", "suggestedGender": GENDER.get(group.get("gender"), "unisex")}
-    if image:
-        common["image"] = [image]
+    extra_images = [url for url in (absolute(item) for item in gallery(group)) if url and url != image]
+    if image or extra_images:
+        common["image"] = ([image] if image else []) + extra_images[:8]
     if properties:
         common["additionalProperty"] = properties
     common["category"] = "Health & Beauty > Personal Care > Cosmetics > Perfume & Cologne"

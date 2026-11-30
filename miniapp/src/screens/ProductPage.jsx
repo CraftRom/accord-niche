@@ -5,6 +5,7 @@ import { StoreIcon } from '../StoreIcon'
 import { ProductCard } from './Catalog'
 import { haptic, notify } from '../telegram'
 import { Reviews } from './Reviews'
+import { AromaFacts } from './AromaFacts'
 import { catalogPrice, hasSaleStatus } from '../catalogModel'
 
 function stockNote(stock) {
@@ -129,6 +130,7 @@ export function ProductPage({ config, product, cart, onCartChange, onBack, onCar
             {product.description ? <p id="product-description" className={`detail-description ${longDescription && !expanded ? 'is-collapsed' : ''}`}>{product.description}</p> : <p className="hint">Опис поки не додано.</p>}
             {longDescription && <button className="secondary detail-expand" aria-expanded={expanded} aria-controls="product-description" onClick={() => setExpanded((value) => !value)}>{expanded ? 'Згорнути' : 'Детальніше'}</button>}
           </section>
+          <AromaFacts product={product} />
           <Reviews productId={product.id} />
         </div>
       </div>

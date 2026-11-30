@@ -3,8 +3,7 @@ import { SiteLink } from '../router'
 
 // Aroma reviews: average, distribution, longevity and sillage, the list and
 // the form. Shown on the aroma page; Google reads the average from JSON-LD.
-export const LONGEVITY = {1: 'до 2 год', 2: '2–4 год', 3: '4–6 год', 4: '6–8 год', 5: 'понад 8 год'}
-export const SILLAGE = {1: 'інтимний', 2: 'легкий', 3: 'помірний', 4: 'сильний', 5: 'дуже сильний'}
+import { LONGEVITY, SILLAGE } from './character'
 
 export function reviewsWord(count) {
   const tens = count % 100, ones = count % 10

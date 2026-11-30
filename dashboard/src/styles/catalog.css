@@ -10,3 +10,5 @@
 .catalog-aroma-summary{display:grid;gap:8px;margin:0}.catalog-aroma-summary>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;font-size:14px}.catalog-aroma-summary dt{color:var(--muted,#94a3b8)}.catalog-aroma-summary dd{margin:0;overflow-wrap:anywhere}
 .test-mode-rules{margin:0 0 12px;padding-left:18px}.test-mode-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.test-mode-actions label{display:flex;gap:8px;align-items:center}.test-mode-actions .input{width:auto}.test-mode-meta{margin:12px 0 0}
 .test-mode-card{border-left:3px solid var(--status-warning)}
+.catalog-choices{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 18px}.catalog-choices legend{width:100%;padding:0;margin-bottom:8px;font-size:13px;color:var(--muted)}
+.catalog-gallery-item{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line-soft)}.catalog-gallery-item .btn{justify-self:start}

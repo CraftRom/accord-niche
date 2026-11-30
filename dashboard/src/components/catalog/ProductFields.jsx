@@ -66,13 +66,25 @@ export function perfumePayload(f) { return { gender: f.gender || 'unisex', volum
 // ---------------------------------------------------------------- SEO та картка аромату
 // Ноти, концентрація, парфумер і SEO-тексти належать аромату: сервер зберігає
 // їх у всіх обʼємах (SKU) цього аромату, а новий обʼєм отримує їх автоматично.
-export function emptyAroma() { return { ...Object.fromEntries([...AROMA_TEXT, ...SEO_TEXT].map((key) => [key, ''])), release_year: '' } }
+export function emptyAroma() { return { ...Object.fromEntries([...AROMA_TEXT, ...SEO_TEXT].map((key) => [key, ''])), release_year: '', seasons: '', day_time: '', longevity: '', sillage: '', gallery: '' } }
+// Character of the aroma: the same words as on the site and in reviews.
+export const SEASONS = [['spring', 'Весна'], ['summer', 'Літо'], ['autumn', 'Осінь'], ['winter', 'Зима']]
+export const DAY_TIMES = [['day', 'День'], ['evening', 'Вечір']]
+export const LONGEVITY = [['', 'Не вказано'], ['1', 'до 2 год'], ['2', '2–4 год'], ['3', '4–6 год'], ['4', '6–8 год'], ['5', 'понад 8 год']]
+export const SILLAGE = [['', 'Не вказано'], ['1', 'інтимний'], ['2', 'легкий'], ['3', 'помірний'], ['4', 'сильний'], ['5', 'дуже сильний']]
+const scale = (value) => value === '' || value == null ? null : Number(value)
+function Choices({ label, options, value, onChange }) {
+  const chosen = new Set(String(value || '').split(',').filter(Boolean))
+  const toggle = (key) => { const next = new Set(chosen); next.has(key) ? next.delete(key) : next.add(key); onChange(options.map(([k]) => k).filter((k) => next.has(k)).join(',')) }
+  return <fieldset className="catalog-choices"><legend>{label}</legend>{options.map(([key, title]) => <label key={key} className="catalog-check"><input type="checkbox" checked={chosen.has(key)} onChange={() => toggle(key)} />{title}</label>)}</fieldset>
+}
 export function validateAroma(form) {
   const year = form.release_year
   if (year !== '' && year != null && (!Number.isInteger(Number(year)) || Number(year) < 1700 || Number(year) > 2100)) return 'Рік випуску: ціле число від 1700 до 2100'
   return ''
 }
-export function aromaPayload(form) { return { ...Object.fromEntries(AROMA_TEXT.map((key) => [key, (form[key] || '').trim()])), release_year: form.release_year === '' || form.release_year == null ? null : Number(form.release_year) } }
+export function aromaPayload(form) { return { ...Object.fromEntries(AROMA_TEXT.map((key) => [key, (form[key] || '').trim()])), release_year: form.release_year === '' || form.release_year == null ? null : Number(form.release_year),
+  seasons: form.seasons || '', day_time: form.day_time || '', longevity: scale(form.longevity), sillage: scale(form.sillage) } }
 export function seoPayload(form) { return Object.fromEntries(SEO_TEXT.map((key) => [key, (form[key] || '').trim()])) }
 export function AromaFields({ form, setForm }) {
   return <div className="stack">
@@ -88,6 +100,31 @@ export function AromaFields({ form, setForm }) {
       <Field label="Парфумер"><input className="input" aria-label="Парфумер" maxLength={120} value={form.perfumer || ''} onChange={changeField(setForm, 'perfumer')} /></Field>
       <Field label="Рік випуску"><input className="input" aria-label="Рік випуску" type="number" min="1700" max="2100" step="1" value={form.release_year ?? ''} onChange={changeField(setForm, 'release_year')} /></Field>
     </div>
+    <div className="grid k2">
+      <Choices label="Сезон" options={SEASONS} value={form.seasons} onChange={(seasons) => setForm((old) => ({ ...old, seasons }))} />
+      <Choices label="Час доби" options={DAY_TIMES} value={form.day_time} onChange={(day_time) => setForm((old) => ({ ...old, day_time }))} />
+    </div>
+    <div className="grid k2">
+      <Field label="Стійкість"><select className="input" aria-label="Стійкість" value={form.longevity ?? ''} onChange={changeField(setForm, 'longevity')}>{LONGEVITY.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+      <Field label="Шлейф"><select className="input" aria-label="Шлейф" value={form.sillage ?? ''} onChange={changeField(setForm, 'sillage')}>{SILLAGE.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+    </div>
+    <p className="muted">Сезон і час доби стають фільтрами каталогу на сайті; стійкість і шлейф показуються поруч із відгуками покупців.</p>
+  </div>
+}
+
+// ---------------------------------------------------------------- галерея
+export const GALLERY_LIMIT = 8
+export const galleryList = (value) => String(value || '').split('\n').map((line) => line.trim()).filter(Boolean)
+export function GalleryFields({ form, setForm }) {
+  const items = galleryList(form.gallery)
+  const save = (next) => setForm((old) => ({ ...old, gallery: next.filter(Boolean).join('\n') }))
+  return <div className="stack">
+    <p className="muted">Додаткові фото аромату (флакон, коробка, атомайзер) — до {GALLERY_LIMIT}. Спільні для всіх обʼємів; головне фото задається в блоці «Зображення».</p>
+    {items.map((url, index) => <div key={index} className="catalog-gallery-item">
+      <ImageField label={'Фото ' + (index + 1)} value={url} onChange={(value) => save(items.map((item, i) => i === index ? value : item))} />
+      <button type="button" className="btn ghost small" onClick={() => save(items.filter((_, i) => i !== index))}>Прибрати фото {index + 1}</button>
+    </div>)}
+    {items.length < GALLERY_LIMIT && <ImageField key={'new-' + items.length} label="Додати фото" value="" onChange={(value) => value && save([...items, value])} />}
   </div>
 }
 function autoTitle(form, brand) {

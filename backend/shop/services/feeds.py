@@ -80,6 +80,9 @@ def _merchant(groups, skus: dict) -> str:
                 _tag("g:gender", _GENDER.get(group.get("gender") or "", "unisex")),
                 _tag("g:age_group", "adult"),
             ]
+            from shop.services.aroma_character import gallery
+            for extra in [url for url in (seo.absolute(item) for item in gallery(group)) if url and url != image][:10]:
+                parts.append(_tag("g:additional_image_link", extra))
             if len(group["variants"]) > 1:
                 parts.append(_tag("g:item_group_id", group["id"]))
             if product.volume_ml:

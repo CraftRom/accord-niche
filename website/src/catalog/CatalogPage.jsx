@@ -1,3 +1,4 @@
+import { DAY_TIMES, SEASONS } from './character'
 import { useEffect, useState } from 'react'
 import { ProductCard } from './ProductCard'
 import { PageTitle } from '../ui/PageTitle'
@@ -45,6 +46,8 @@ export function Catalog({route, go, sets = false}) {
     params.get('gender') && {key:'gender', label:'Аромат для: ' + (genders[params.get('gender')] || params.get('gender'))},
     params.get('family') && {key:'family', label:'Сімейство: ' + params.get('family')},
     params.get('note') && {key:'note', label:'Нота: ' + params.get('note')},
+    params.get('season') && {key:'season', label:'Сезон: ' + (SEASONS[params.get('season')] || params.get('season'))},
+    params.get('day_time') && {key:'day_time', label:'Час доби: ' + (DAY_TIMES[params.get('day_time')] || params.get('day_time'))},
     params.get('volume') && {key:'volume', label:params.get('volume') + ' мл'},
     params.get('available') === 'true' && {key:'available', label:'Лише в наявності'},
   ].filter(Boolean)
@@ -62,6 +65,8 @@ export function Catalog({route, go, sets = false}) {
       {/* Perfume is chosen by its notes and family, not only by brand. */}
       <label>СІМЕЙСТВО<select value={params.get('family') || ''} onChange={event => update('family', event.target.value)}><option value="">Усі сімейства</option>{(data?.families || facets.families).map(family => <option key={family}>{family}</option>)}</select></label>
       <label>НОТА<select value={params.get('note') || ''} onChange={event => update('note', event.target.value)}><option value="">Усі ноти</option>{(data?.notes || facets.notes).map(note => <option key={note}>{note}</option>)}</select></label>
+      <label>СЕЗОН<select value={params.get('season') || ''} onChange={event => update('season', event.target.value)}><option value="">Будь-який</option>{Object.entries(SEASONS).map(([key, label]) => <option key={key} value={key}>{label[0].toUpperCase() + label.slice(1)}</option>)}</select></label>
+      <label>ЧАС ДОБИ<select value={params.get('day_time') || ''} onChange={event => update('day_time', event.target.value)}><option value="">Будь-який</option>{Object.entries(DAY_TIMES).map(([key, label]) => <option key={key} value={key}>{label[0].toUpperCase() + label.slice(1)}</option>)}</select></label>
       <label>ОБ’ЄМ<select value={params.get('volume') || ''} onChange={event => update('volume', event.target.value)}><option value="">Усі об’єми</option>{(data?.volumes || facets.volumes).map(volume => <option key={volume} value={volume}>{volume} мл</option>)}</select></label>
       <label className="stock-filter"><input type="checkbox" checked={params.get('available') === 'true'} onChange={event => update('available', event.target.checked ? 'true' : '')}/>Лише в наявності</label>
       <button className="filter-reset" onClick={() => go(sets ? '/sets' : '/catalog')}>Скинути фільтри</button></div></div>
