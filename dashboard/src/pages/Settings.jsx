@@ -18,7 +18,7 @@ const STATUS_KEYS = [
   ['paid', 'Оплачене'], ['shipped', 'Відправлене'], ['done', 'Виконане'],
   ['cancelled', 'Скасоване'],
 ]
-const PAYMENT_KEYS = [['card', 'Переказ на картку'], ['cod', 'Накладений платіж']]
+const PAYMENT_KEYS = [['card', 'Переказ на картку'], ['cod', 'Накладений платіж'], ['online', 'Оплата карткою онлайн']]
 const SHIPPING_KEYS = [['warehouse', 'Відділення Нової пошти'], ['courier', 'Курʼєр на адресу']]
 
 const FIELDS = [

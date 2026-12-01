@@ -837,6 +837,33 @@ class InventoryMove(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Payment(Base):
+    """An online card payment of an order through LiqPay, WayForPay or plata by mono.
+
+    ``reference`` is what the provider knows the payment by (accord-<order>-<id>);
+    ``invoice_id`` is the provider's own id when it gives one. Only the
+    provider's signed callback changes ``status``; card numbers are never stored
+    (the provider's masked PAN at most).
+    """
+    __tablename__ = "payments"
+    __table_args__ = (Index("ix_payments_order", "order_id", "id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"))
+    provider: Mapped[str] = mapped_column(String(16))
+    reference: Mapped[str] = mapped_column(String(64), unique=True)
+    invoice_id: Mapped[str] = mapped_column(String(128), default="", server_default="")
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    currency: Mapped[str] = mapped_column(String(3), default="UAH", server_default="UAH")
+    # created → success | failure | expired | reversed (processing in between)
+    status: Mapped[str] = mapped_column(String(16), default="created", server_default="created")
+    page_url: Mapped[str] = mapped_column(String(1024), default="", server_default="")
+    details: Mapped[dict] = mapped_column(JsonType, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class StockAlert(Base):
     """«Повідомити про наявність»: a customer waits for one sold-out SKU.
 

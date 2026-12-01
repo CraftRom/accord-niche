@@ -19,6 +19,7 @@ METHOD_WAREHOUSE = "warehouse"
 METHOD_COURIER = "courier"
 PAYMENT_CARD = "card"
 PAYMENT_COD = "cod"
+PAYMENT_ONLINE = "online"   # card / Apple Pay / Google Pay via LiqPay, WayForPay or plata by mono
 
 # Нижня межа ваги для Нової пошти. Нуль перевізник не приймає, а
 # позиція без ваги в каталозі — звичайна справа.

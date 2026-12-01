@@ -20,7 +20,10 @@ SAFE = {"GET", "HEAD", "OPTIONS"}
 # Feeds read by Google Merchant Center and RSS readers always come from the
 # live shop: their fetchers are not all recognisable crawlers, and a test
 # aroma must never reach Google Shopping or a subscriber.
-LIVE_ONLY = frozenset({"/api/public/seo/merchant.xml", "/api/public/seo/blog-rss.xml"})
+LIVE_ONLY = frozenset({"/api/public/seo/merchant.xml", "/api/public/seo/blog-rss.xml",
+                       # Payment systems confirm real orders: never the sandbox.
+                       "/api/public/payments/liqpay", "/api/public/payments/wayforpay",
+                       "/api/public/payments/monobank"})
 
 
 def _header(scope, name: bytes) -> str:

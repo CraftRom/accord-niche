@@ -64,7 +64,7 @@ STATE_FAILED = "failed"
 RETRY_STATES = (STATE_PENDING, STATE_UNCERTAIN, STATE_FAILED)
 
 STATUS_KEYS = tuple(s.value for s in OrderStatus)
-PAYMENT_KEYS = (shipment.PAYMENT_CARD, shipment.PAYMENT_COD)
+PAYMENT_KEYS = (shipment.PAYMENT_CARD, shipment.PAYMENT_COD, shipment.PAYMENT_ONLINE)
 SHIPPING_KEYS = (shipment.METHOD_WAREHOUSE, shipment.METHOD_COURIER)
 
 # /handler/ expects the textual option value for payment_method/shipping_method,
@@ -74,6 +74,7 @@ SHIPPING_KEYS = (shipment.METHOD_WAREHOUSE, shipment.METHOD_COURIER)
 DEFAULT_PAYMENT_NAMES = {
     shipment.PAYMENT_CARD: "Переказ на картку",
     shipment.PAYMENT_COD: "Накладений платіж",
+    shipment.PAYMENT_ONLINE: "Оплата карткою онлайн",
 }
 DEFAULT_SHIPPING_NAMES = {
     shipment.METHOD_WAREHOUSE: "Нова пошта",

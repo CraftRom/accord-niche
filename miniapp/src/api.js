@@ -422,6 +422,10 @@ export const api = {
       ),
   },
 
+  payments: {
+    pay: (orderId) => request(`/orders/${orderId}/pay`, { method: 'POST' }),
+    status: (orderId) => request(`/orders/${orderId}/payment`),
+  },
   reviews: {
     list: (productId, offset = 0) => request(`/products/${productId}/reviews?limit=5&offset=${offset}`),
     mine: (productId) => request(`/products/${productId}/reviews/mine`),

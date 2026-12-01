@@ -1275,20 +1275,22 @@ export default function OrderPage() {
       : ['paid', 'shipped', 'done'].includes(order.status)
   )
   const paymentTitle=paymentMeta(order.payment_method).title
-  const paymentState = !['cod','card'].includes(order.payment_method)?'Потрібно уточнити у покупця':paymentIsCancelled
+  const paymentState = !['cod','card','online'].includes(order.payment_method)?'Потрібно уточнити у покупця':paymentIsCancelled
     ? (order.crm_id ? 'Негативний результат CRM' : 'Замовлення скасовано')
     : paymentMethod === 'cod'
       ? 'Оплата при отриманні'
       : paymentIsConfirmed
         ? 'Оплату підтверджено'
         : 'Очікує підтвердження оплати'
-  const paymentHint = !['cod','card'].includes(order.payment_method)?'Спосіб оплати не вибрано. Уточніть його до відправлення.':paymentIsCancelled
+  const paymentHint = !['cod','card','online'].includes(order.payment_method)?'Спосіб оплати не вибрано. Уточніть його до відправлення.':paymentIsCancelled
     ? (order.crm_id ? 'CRM має статус відмови, повернення або видалення. Він не підтверджує оплату й не рахується продажем.' : 'Спосіб оплати збережено для історії замовлення. Додаткових дій з оплатою не потрібно.')
     : paymentMethod === 'cod'
       ? 'Клієнт сплачує при отриманні. Етап «Оплачено» для цього замовлення не використовується.'
       : paymentIsConfirmed
         ? 'Кошти вже позначені як отримані. Замовлення можна готувати до відправлення за звичайним маршрутом.'
-        : 'Перед відправленням перевірте фактичне надходження коштів і переведіть замовлення в статус «Оплачено».'
+        : order.payment_method === 'online'
+          ? 'Покупець оплачує карткою на сторінці платіжної системи. Статус «Оплачено» ставиться автоматично, щойно система підтвердить оплату.'
+          : 'Перед відправленням перевірте фактичне надходження коштів і переведіть замовлення в статус «Оплачено».'
   const isNewOrder = isNewOrderStatus(order, crmStatuses)
 
   return (
@@ -1344,6 +1346,7 @@ export default function OrderPage() {
                   {paymentState}
                 </div>
                 <p className="order-payment-hint">{paymentHint}</p>
+                {order.payment_method === 'online' && <OnlinePaymentInfo orderId={order.id} />}
               </div>
               <div className="order-payment-amount">
                 <span>{paymentIsCancelled ? 'Сума замовлення' : paymentMethod === 'cod' ? 'До сплати при отриманні' : 'Сума замовлення'}</span>
@@ -1581,4 +1584,16 @@ export default function OrderPage() {
       )}
     </>
   )
+}
+
+
+// The provider's record of an online payment: who, status, masked card.
+const ONLINE_STATUS = { none: 'Покупець ще не відкривав оплату', created: 'Сторінку оплати відкрито', processing: 'Платіж обробляється',
+  success: 'Оплачено', failure: 'Оплата не пройшла', expired: 'Рахунок прострочено', reversed: 'Кошти повернуто покупцю' }
+function OnlinePaymentInfo({ orderId }) {
+  const [data, setData] = useState(null)
+  useEffect(() => { api.payments.order(orderId).then(setData).catch(() => setData(null)) }, [orderId])
+  if (!data || !Array.isArray(data.items)) return null
+  const latest = data.items[0]
+  return <p className="order-payment-hint">{ONLINE_STATUS[data.summary?.status] || data.summary?.status}{latest ? ` · ${latest.title} · ${latest.reference}${latest.card ? ' · картка ' + latest.card : ''}` : ''}</p>
 }

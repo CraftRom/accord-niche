@@ -15,6 +15,7 @@ from typing import Literal
 
 from shop.repo.base import Repository
 from shop.repo.factory import get_repo
+from shop.services.payments import public_config as payments_config
 
 router = APIRouter()
 
@@ -44,6 +45,8 @@ async def site_config(repo: Repository = Depends(get_repo)):
         "email": shop.seller_email,
         # Purchase terms and privacy policy are pages of the site; their text
         # is edited in the dashboard («Документи»).
+        # Online card payment (LiqPay / WayForPay / plata by mono), if configured.
+        "online_payment": payments_config(),
         "terms_url": "/terms",
         "privacy_url": "/privacy",
     }

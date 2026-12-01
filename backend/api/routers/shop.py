@@ -24,6 +24,7 @@ from api.webapp_auth import InitDataError, parse_init_data, require_webapp_user
 from shop.entities import OrderStatus, User
 from shop.repo.base import Repository
 from shop.repo.factory import get_repo, open_repo
+from shop.services.payments import public_config as payments_config
 from shop.services import novaposhta as np
 from shop.services import order_chat as svc_chat
 from shop.services import order_business as order_business
@@ -172,6 +173,8 @@ class ShopConfigOut(BaseModel):
     # вибору способу доставки: один варіант краще подати як даність,
     # ніж як вибір із одного.
     courier_enabled: bool
+    # Онлайн-оплата карткою: {enabled, provider, title}. Вимкнена — варіант не показується.
+    online_payment: dict = {}
     # Реквізити для юридичних документів. Порожні поля вітрина показує
     # як незаповнені — щоб недороблену оферту не можна було проґавити.
     seller: dict
@@ -263,11 +266,21 @@ class CheckoutIn(BaseModel):
     delivery_method: str | None = Field(None, pattern="^(warehouse|courier)$")
     delivery_city_ref: str | None = Field(None, max_length=64)
     delivery_warehouse_ref: str | None = Field(None, max_length=64)
-    payment_method: str = Field(..., pattern="^(card|cod)$")
+    # online — card / Apple Pay / Google Pay on the provider's page (if configured).
+    payment_method: str = Field(..., pattern="^(card|cod|online)$")
     comment: str | None = Field(None, max_length=500)
     promo_code: str | None = Field(None, max_length=64)
     use_bonus: bool = False
     quote_token: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
+
+    @field_validator("payment_method")
+    @classmethod
+    def _online_needs_provider(cls, value: str) -> str:
+        if value == "online":
+            from shop.services.payments import provider_name
+            if not provider_name():
+                raise ValueError("Онлайн-оплата зараз недоступна. Оберіть інший спосіб оплати")
+        return value
 
     @field_validator("contact_surname", "contact_name", "city", "address")
     @classmethod
@@ -373,6 +386,7 @@ def _config(shop, user) -> ShopConfigOut:
         volume_discount_percent=shop.volume_discount_percent,
         novaposhta_enabled=shop.novaposhta_connected,
         courier_enabled=shop.delivery_courier_enabled,
+        online_payment=payments_config(),
         seller={
             "SELLER_NAME": shop.seller_name,
             "SELLER_CODE": shop.seller_code,

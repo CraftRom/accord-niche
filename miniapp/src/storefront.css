@@ -276,3 +276,4 @@
 .aroma-facts dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
 .aroma-gallery { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; }
 .aroma-gallery img { flex: none; width: 96px; height: 96px; object-fit: contain; border-radius: 10px; background: var(--accent-soft); }
+.online-payment { display: grid; gap: 10px; margin: 12px 0; }
