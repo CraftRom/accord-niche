@@ -49,6 +49,7 @@ class TelegramErrorHandler(logging.Handler):
         self._sent: deque[float] = deque()
         # Прапорець рекурсії: поки відправляємо, власні помилки ігноруємо.
         self._sending = False
+        self._tasks: set[asyncio.Task] = set()
 
     # ---------------------------------------------------------- фільтри
 
@@ -142,7 +143,11 @@ class TelegramErrorHandler(logging.Handler):
             # Створюємо задачу, а не чекаємо: обробник журналу викликається
             # синхронно з коду, який уже щось робить, і блокувати його
             # мережевим запитом не можна.
-            loop.create_task(self._deliver(text))
+            # Keep a reference: the loop holds tasks only weakly, and an
+            # unreferenced task can be garbage-collected mid-send.
+            task = loop.create_task(self._deliver(text))
+            self._tasks.add(task)
+            task.add_done_callback(self._tasks.discard)
         except RuntimeError:
             # Немає активного циклу подій — сповіщення пропускаємо. У журнал
             # запис однаково потрапив, а це головне.
@@ -231,6 +236,7 @@ class TelegramSecurityHandler(TelegramErrorHandler):
         self._seen = {}
         self._sent = deque()
         self._sending = False
+        self._tasks = set()
 
     def filter(self, record: logging.LogRecord) -> bool:
         if not getattr(record, "security", False):

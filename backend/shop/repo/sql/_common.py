@@ -182,7 +182,7 @@ def _snapshot(row) -> dict:
 
 def _stats_payment_method(row, snapshot: dict | None = None) -> str:
     method = str(getattr(row, "payment_method", "") or "").strip().lower()
-    if method in {"card", "cod"}:
+    if method in {"card", "cod", "online"}:
         return method
     snap = snapshot or _snapshot(row)
     text = " ".join(str(snap.get(key) or "") for key in ("paymentMethod", "paymentMethodRaw"))
@@ -229,7 +229,8 @@ def stats_finance_values(business_state, local_status, payment_method, total, sn
         }
 
     method = str(payment_method or "").lower()
-    received = amount if method == "card" and amount > 0 else actual
+    # Card transfer is checked by the manager, online payment by the provider's signed callback.
+    received = amount if method in ("card", "online") and amount > 0 else actual
     received = max(Decimal(0), min(amount, received))
     calculated = max(Decimal(0), received - actual)
     expected = max(Decimal(0), amount - received)

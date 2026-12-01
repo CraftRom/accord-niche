@@ -38,13 +38,14 @@ export function OnlinePayment({orderId, total, shop, auto = false, returned = fa
     return () => { live = false; clearTimeout(timer) }
   }, [orderId, returned])
   const paid = state.status === 'success'
+  const amount = Number(total) || Number(state.total) || 0
   return <div className="online-payment" role="status" aria-live="polite">
     {paid ? <p><strong>Оплату отримано.</strong> Дякуємо! Замовлення №{orderId} оплачене{state.title ? ' через ' + state.title : ''}.</p>
       : state.status === 'checking' || state.status === 'processing' || state.status === 'created' ? <p>Перевіряємо оплату… Це займає кілька секунд після повернення з платіжної сторінки.</p>
       : state.status === 'waiting' ? <p>Платіжна система ще не підтвердила оплату. Якщо кошти списано, статус оновиться сам — перевірте профіль за кілька хвилин.</p>
       : state.status === 'failure' || state.status === 'expired' ? <p>Оплата не пройшла. Можна спробувати ще раз — замовлення збережене.</p>
-      : <p>Замовлення чекає на оплату карткою: {formatAmount(total)} грн. Оплата відбувається на захищеній сторінці платіжної системи; дані картки магазин не бачить.</p>}
-    {!paid && state.status !== 'checking' && state.status !== 'processing' && <button className="btn primary" disabled={busy} onClick={pay}>{busy ? 'ВІДКРИВАЄМО ОПЛАТУ…' : 'ОПЛАТИТИ ' + formatAmount(total) + ' ГРН'}</button>}
+      : <p>Замовлення чекає на оплату карткою{amount ? ': ' + formatAmount(amount) + ' грн' : ''}. Оплата відбувається на захищеній сторінці платіжної системи; дані картки магазин не бачить.</p>}
+    {!paid && state.status !== 'checking' && state.status !== 'processing' && <button className="btn primary" disabled={busy} onClick={pay}>{busy ? 'ВІДКРИВАЄМО ОПЛАТУ…' : (amount ? 'ОПЛАТИТИ ' + formatAmount(amount) + ' ГРН' : 'ОПЛАТИТИ')}</button>}
     {error && <p className="review-error" role="alert">{error}</p>}
   </div>
 }

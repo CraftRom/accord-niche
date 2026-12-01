@@ -3,6 +3,7 @@ import { money } from '../money'
 import { useRef, useState } from 'react'
 
 import { api } from '../api'
+import { OnlinePayment } from './OnlinePayment'
 import { confirm, haptic, notify, openLink } from '../telegram'
 
 const STATUS = {
@@ -229,6 +230,7 @@ export function Profile({ config, profile, profileFailed, orders, ordersState, o
             {/* Кнопку показуємо лише там, де скасування ще можливе, і
                 вирішує це сервер. Дві копії правила розійшлися б при
                 першій зміні маршруту статусів. */}
+            {o.can_pay && <OnlinePayment order={{ order_id: o.id, total: o.total }} />}
             {o.can_cancel && (
               <button
                 className="order-cancel"

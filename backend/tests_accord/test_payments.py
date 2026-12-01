@@ -29,6 +29,7 @@ def keys(monkeypatch):
         monkeypatch.setenv(name, value)
     monkeypatch.setenv('PAYMENT_PROVIDER', 'liqpay')
     payments.Monobank._public_key = None
+    payments.Monobank._key_at = float('-inf')
 
 
 @pytest_asyncio.fixture
@@ -168,7 +169,7 @@ async def test_monobank_invoice_and_ecdsa_webhook(env, monkeypatch):
     monkeypatch.setenv('PAYMENT_PROVIDER', 'monobank')
     private = ec.generate_private_key(ec.SECP256K1())
     pem = private.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
-    calls = []
+    calls, keys_read = [], []
 
     class Client:
         def __init__(self, **kwargs):
@@ -185,6 +186,7 @@ async def test_monobank_invoice_and_ecdsa_webhook(env, monkeypatch):
             return httpx.Response(200, json={'invoiceId': 'p2_9ZgpZVsl3', 'pageUrl': 'https://pay.mbnk.biz/p2_9ZgpZVsl3'})
 
         async def get(self, url, headers=None):
+            keys_read.append(url)
             return httpx.Response(200, json={'key': base64.b64encode(pem).decode()})
     monkeypatch.setattr(payments.httpx, 'AsyncClient', Client)
     started = (await http.post('/api/shop/orders/1/pay')).json()
@@ -200,6 +202,9 @@ async def test_monobank_invoice_and_ecdsa_webhook(env, monkeypatch):
     other = ec.generate_private_key(ec.SECP256K1())
     forged = base64.b64encode(other.sign(raw, ec.ECDSA(hashes.SHA256()))).decode()
     assert (await http.post('/api/public/payments/monobank', content=raw, headers={'x-sign': forged})).status_code == 403
+    for _ in range(5):
+        await http.post('/api/public/payments/monobank', content=raw, headers={'x-sign': forged})
+    assert len(keys_read) == 1, 'forged webhooks do not make the shop call monobank each time'
 
 
 @pytest.mark.asyncio
@@ -219,3 +224,39 @@ async def test_disabled_provider_and_checkout_validation(monkeypatch):
 def test_callbacks_never_reach_the_test_mode_sandbox():
     from api.test_mode_middleware import LIVE_ONLY
     assert {f'/api/public/payments/{name}' for name in payments.PROVIDERS} <= LIVE_ONLY
+
+
+@pytest.mark.asyncio
+async def test_a_second_paid_invoice_of_one_order_is_reported(env, caplog):
+    http, repo, session = env
+    await http.post('/api/shop/orders/1/pay')
+    # An older invoice (e.g. from another provider before a switch) is still payable.
+    session.add(m.Payment(id=2, order_id=1, provider='liqpay', reference='accord-1-2', amount=Decimal('590.00'),
+                          status='created', details={}))
+    await session.commit()
+    assert (await http.post('/api/public/payments/liqpay', data=liqpay_callback(1, 1))).status_code == 200
+    with caplog.at_level('ERROR', logger='payments'):
+        assert (await http.post('/api/public/payments/liqpay', data=liqpay_callback(1, 2))).status_code == 200
+    assert any(getattr(r, 'event', '') == 'payment.duplicate' for r in caplog.records)
+    assert await order_status(session, 1) == m.OrderStatus.PAID
+
+
+def test_online_orders_count_in_sales_stats_and_notifications():
+    from types import SimpleNamespace
+
+    from shop.repo.sql import _stats_payment_method, stats_finance_values
+    from shop.services.notifications import PAYMENT_LABELS
+    assert _stats_payment_method(SimpleNamespace(payment_method='online', crm_snapshot={})) == 'online'
+    sale = stats_finance_values('sale', m.OrderStatus.PAID, 'online', Decimal('590'))
+    assert sale['received'] == Decimal('590') and sale['expected'] == 0
+    assert PAYMENT_LABELS['online'] == 'карткою онлайн'
+
+
+@pytest.mark.asyncio
+async def test_order_history_offers_paying_an_unpaid_online_order(env, monkeypatch):
+    http, repo, session = env
+    from api.routers.shop import _orders_payload
+    can_pay = {o['id']: o['can_pay'] for o in await _orders_payload(repo, 1, limit=10, offset=0)}
+    assert can_pay == {1: True, 2: False}, 'online yes, cash on delivery no'
+    monkeypatch.setenv('PAYMENT_PROVIDER', '')
+    assert not any(o['can_pay'] for o in await _orders_payload(repo, 1, limit=10, offset=0)), 'provider off'

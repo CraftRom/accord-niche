@@ -59,7 +59,7 @@ export function ProfilePage({shop,go}) {
   const firstName=(shop.account.name || '').trim().split(/\s+/)[0]
   const orders$=<section className="orders-section" aria-labelledby="orders-title"><div className="section-row"><h2 id="orders-title">Історія покупок</h2><button className="text-muted-button" onClick={refreshOrders} disabled={!shop.account.has_session || loading}>Оновити</button></div>
       <InlineAlert>{error}</InlineAlert>
-      {shop.account.has_session ? <>{(loading || historyLoaded) && <OrderList orders={orders} loading={loading} cancelOrder={cancelOrder} cancelling={cancelling} />}{hasMore && !loading && <button className="btn outline" disabled={moreLoading} onClick={loadMore}>{moreLoading?'ЗАВАНТАЖУЄМО…':'ПОКАЗАТИ БІЛЬШЕ ЗАМОВЛЕНЬ'}</button>}</> : <StateBlock className="shop-empty" headingLevel={3} title="Після першого замовлення історія з’явиться тут.">Щоб вона зберігалась між пристроями, увійдіть через Google.</StateBlock>}
+      {shop.account.has_session ? <>{(loading || historyLoaded) && <OrderList orders={orders} loading={loading} cancelOrder={cancelOrder} cancelling={cancelling} shop={shop} />}{hasMore && !loading && <button className="btn outline" disabled={moreLoading} onClick={loadMore}>{moreLoading?'ЗАВАНТАЖУЄМО…':'ПОКАЗАТИ БІЛЬШЕ ЗАМОВЛЕНЬ'}</button>}</> : <StateBlock className="shop-empty" headingLevel={3} title="Після першого замовлення історія з’явиться тут.">Щоб вона зберігалась між пристроями, увійдіть через Google.</StateBlock>}
     </section>
   return <main className={"shell commerce-page profile-page" + (signedIn ? " is-signed-in" : " is-guest")}>
     <header className="profile-hero">

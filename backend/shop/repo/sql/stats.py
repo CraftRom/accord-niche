@@ -224,6 +224,7 @@ class StatsMixin:
         payment = {
             "card": {"orders": 0, "revenue": Decimal(0), "received": Decimal(0), "expected": Decimal(0)},
             "cod": {"orders": 0, "revenue": Decimal(0), "received": Decimal(0), "expected": Decimal(0)},
+            "online": {"orders": 0, "revenue": Decimal(0), "received": Decimal(0), "expected": Decimal(0)},
         }
         delivery = {"warehouse": 0, "courier": 0, "unknown": 0}
         returning_orders = new_orders = 0

@@ -1,3 +1,4 @@
+import { OnlinePayment } from '../checkout/OnlinePayment'
 import { useState } from 'react'
 import { formatAmount } from '../format'
 import { StateBlock } from '../ui/states'
@@ -29,7 +30,7 @@ export function Tracking({number}) {
     <span className="sr-only" role="status">{copied?'ТТН скопійовано':''}</span></div>
 }
 
-export function OrderList({orders,loading,cancelOrder,cancelling}) {
+export function OrderList({orders,loading,cancelOrder,cancelling,shop}) {
   if(loading) return <StateBlock kind="loading" headingLevel={3}>Завантаження історії замовлень…</StateBlock>
   if(!orders.length) return <StateBlock className="shop-empty" headingLevel={3} title="Історія покупок поки порожня.">Тут з’являться замовлення з сайту та, після зв’язування, з Telegram Mini App.</StateBlock>
   return <div className="order-list">{orders.map(o=><article className="order-record" key={o.id}>
@@ -39,6 +40,7 @@ export function OrderList({orders,loading,cancelOrder,cancelling}) {
     <details className="order-details"><summary>Склад замовлення ({(o.items||[]).length})</summary>
       <ul>{(o.items||[]).map((item,i)=><li key={i}>{item.name} × {item.qty}<span>{formatAmount(Number(item.price)*Number(item.qty))} грн</span></li>)}</ul>
       {o.operator_name && <p>Менеджер: {o.operator_name}</p>}</details>
+    {o.can_pay && shop && <OnlinePayment orderId={o.id} total={o.total} shop={shop}/>}
     {o.can_cancel && <div className="order-cancel"><button className="text-muted-button" disabled={Boolean(cancelling)} onClick={()=>cancelOrder(o.id)}>{cancelling===o.id?'Скасовуємо…':'Скасувати замовлення'}</button></div>}
   </article>)}</div>
 }
