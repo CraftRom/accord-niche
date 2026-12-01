@@ -190,6 +190,7 @@ class Monobank:
     name = "monobank"
     api = "https://api.monobank.ua/api/merchant"
     _public_key: bytes | None = None
+    _key_at: float = float("-inf")
 
     def configured(self) -> bool:
         return bool(_env("MONOBANK_TOKEN"))
@@ -208,11 +209,24 @@ class Monobank:
             raise PaymentError(502, "Платіжна система не створила рахунок. Спробуйте ще раз або оберіть інший спосіб оплати")
         return data["pageUrl"], data.get("invoiceId", "")
 
-    async def public_key(self, refresh: bool = False) -> bytes:
-        if Monobank._public_key is None or refresh:
-            async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-                response = await client.get(self.api + "/pubkey", headers={"X-Token": _env("MONOBANK_TOKEN")})
-            Monobank._public_key = base64.b64decode(response.json()["key"])
+    async def public_key(self, refresh: bool = False) -> bytes | None:
+        """The bank's key, cached. A refresh happens at most every 10 minutes: otherwise every
+        forged webhook would make the shop call monobank (an amplifier for anyone who posts junk)."""
+        stale = refresh and time.monotonic() - Monobank._key_at > 600
+        if Monobank._public_key is None or stale:
+            Monobank._key_at = time.monotonic()
+            try:
+                async with httpx.AsyncClient(timeout=TIMEOUT) as client:
+                    response = await client.get(self.api + "/pubkey", headers={"X-Token": _env("MONOBANK_TOKEN")})
+                if response.status_code != 200:
+                    raise ValueError(f"HTTP {response.status_code}")
+                Monobank._public_key = base64.b64decode(response.json()["key"])
+            except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                log.warning("Monobank: не вдалося отримати публічний ключ", exc_info=True,
+                            extra={"event": "payment.pubkey.failed", "provider": self.name})
+                if Monobank._public_key is None:
+                    # monobank retries undelivered webhooks; 503 lets it try again later.
+                    raise PaymentError(503, "Не вдалося перевірити підпис monobank. Спробуйте пізніше") from None
         return Monobank._public_key
 
     @staticmethod
@@ -230,7 +244,7 @@ class Monobank:
     async def verify_async(self, raw: bytes, signature: str) -> Callback:
         # The key rotates rarely; on a mismatch read it again once.
         if not signature or not (self._valid(await self.public_key(), raw, signature)
-                                 or self._valid(await self.public_key(refresh=True), raw, signature)):
+                                 or self._valid(await self.public_key(refresh=True) or b"", raw, signature)):
             raise PaymentError(403, "Підпис Monobank не збігається")
         body = json.loads(raw)
         status = body.get("status", "")
@@ -266,6 +280,8 @@ async def start(repo, order) -> "object":
     amount = money(order.total)
     if amount <= 0:
         raise PaymentError(409, "Оплата не потрібна: сума замовлення 0 грн")
+    # Two quick taps on «Оплатити» must not open two invoices: the customer could pay both.
+    await repo.s.execute(select(m.Order.id).where(m.Order.id == order.id).with_for_update())
     rows = (await repo.s.scalars(select(m.Payment).where(m.Payment.order_id == order.id)
                                  .order_by(m.Payment.id.desc()))).all()
     if any(row.status == PAID for row in rows):
@@ -317,6 +333,13 @@ async def apply(repo, callback: Callback, provider: str) -> str:
     payment.updated_at = datetime.now(timezone.utc)
     if callback.status == PAID and previous != PAID:
         payment.paid_at = payment.updated_at
+        other = await repo.s.scalar(select(m.Payment.reference).where(
+            m.Payment.order_id == payment.order_id, m.Payment.id != payment.id, m.Payment.status == PAID).limit(1))
+        if other:
+            # The customer paid two invoices of the same order: the second payment must be refunded.
+            log.error("Замовлення №%s оплачено двічі (%s і %s) — поверніть один платіж у кабінеті %s",
+                      payment.order_id, other, payment.reference, TITLES[provider],
+                      extra={"event": "payment.duplicate", "orderId": payment.order_id})
     await repo.s.commit()
     if callback.status == PAID and previous != PAID:
         from shop.services import shop_service

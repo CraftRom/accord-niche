@@ -1070,6 +1070,9 @@ async def _orders_payload(repo: Repository, user_id: int, limit=20, offset=0, ac
             # кнопку. Дві копії умови розійшлись би при першій же зміні
             # маршруту статусів.
             "can_cancel": o.status in SELF_CANCELLABLE,
+            # An online order the customer left unpaid can be paid from the history.
+            "can_pay": (o.payment_method == "online" and o.status in (OrderStatus.NEW, OrderStatus.ACCEPTED)
+                        and o.total > 0 and bool(payments_config()["enabled"])),
             "items": [{"name": i.name, "qty": i.qty, "price": i.price} for i in o.items],
         })
     return result

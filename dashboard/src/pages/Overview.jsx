@@ -404,6 +404,11 @@ export default function Overview() {
                   value: data.insights.payment.cod.orders,
                   note: `оборот ${money(data.insights.payment.cod.revenue)} · отримано ${money(data.insights.payment.cod.received)} · очікуємо ${money(data.insights.payment.cod.expected)}`,
                 },
+                ...(data.insights.payment.online?.orders ? [{
+                  label: 'Карткою онлайн',
+                  value: data.insights.payment.online.orders,
+                  note: `оборот ${money(data.insights.payment.online.revenue)} · отримано ${money(data.insights.payment.online.received)}`,
+                }] : []),
               ]}
             />
             <Split

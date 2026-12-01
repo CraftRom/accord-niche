@@ -2,7 +2,7 @@
 
 Публічний магазин: **https://accordniche.pp.ua/**. Telegram Mini App: **https://shop.accordniche.pp.ua/**. Панель: **https://dashboard.accordniche.pp.ua/**.
 
-Поточне оновлення **v1.58.0** — онлайн-оплата карткою (LiqPay, WayForPay, plata by mono), [інструкція з підключення](docs/PAYMENTS_UA.md). [Опис релізу](docs/releases/ACCORD_NICHE_v1.58.0_UA.md). План: [docs/PLAN_PERFUME_2026-11-30_UA.md](docs/PLAN_PERFUME_2026-11-30_UA.md).
+Поточне оновлення **v1.58.1** — аудит: виправлення онлайн-оплат, статистики й сповіщень ([опис](docs/releases/ACCORD_NICHE_v1.58.1_UA.md)); v1.58.0 — онлайн-оплата карткою (LiqPay, WayForPay, plata by mono), [інструкція з підключення](docs/PAYMENTS_UA.md), [опис релізу](docs/releases/ACCORD_NICHE_v1.58.0_UA.md). План: [docs/PLAN_PERFUME_2026-11-30_UA.md](docs/PLAN_PERFUME_2026-11-30_UA.md).
 
 Оновлення **v1.48.7** — оновлення фреймворків: FastAPI 0.162, Starlette 1.10, Pydantic 2.13, Alembic 1.20, redis-py 8, Vite 8 у всіх застосунках, React 19 і recharts 3 у панелі (вітрина й Mini App свідомо лишаються на React 18 заради швидкості). [Опис релізу](docs/releases/ACCORD_NICHE_v1.48.7_UA.md).
 
