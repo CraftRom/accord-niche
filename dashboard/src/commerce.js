@@ -39,7 +39,7 @@ export function phoneHref(value) {
   return /^\+?[0-9]{5,15}$/.test(clean)?'tel:'+clean:undefined
 }
 export function paymentMeta(method) {
-  return {cod:{title:'Оплата при отриманні',hint:'Накладений платіж',icon:'📦'},card:{title:'Переказ за реквізитами',hint:'Після підтвердження менеджером',icon:'💳'}}[method] || {title:'Спосіб оплати не вказано',hint:'Уточніть у покупця',icon:'?'}
+  return {cod:{title:'Оплата при отриманні',hint:'Накладений платіж',icon:'📦'},card:{title:'Переказ за реквізитами',hint:'Після підтвердження менеджером',icon:'💳'},online:{title:'Карткою онлайн',hint:'LiqPay, WayForPay або plata by mono',icon:'💳'}}[method] || {title:'Спосіб оплати не вказано',hint:'Уточніть у покупця',icon:'?'}
 }
 export function inventoryState(product) {
   if(!product.is_active)return {tone:'hidden',label:'Прихований'}

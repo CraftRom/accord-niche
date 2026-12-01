@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { money } from '../money'
 import { StoreIcon } from '../StoreIcon'
+import { OnlinePayment } from './OnlinePayment'
 
 export function OrderSuccess({ order, onCatalog, onOrders, onChat }) {
   const heading = useRef(null)
@@ -11,9 +12,9 @@ export function OrderSuccess({ order, onCatalog, onOrders, onChat }) {
     <p>Замовлення збережене. Менеджер зв’яжеться з вами в Telegram.</p>
     <dl className="order-success-details">
       <div><dt>До сплати</dt><dd className="num">{money(order.total)} {order.currency}</dd></div>
-      <div><dt>Спосіб оплати</dt><dd>{order.payment_method === 'cod' ? 'Накладений платіж' : 'Переказ на картку'}</dd></div>
+      <div><dt>Спосіб оплати</dt><dd>{order.payment_method === 'cod' ? 'Накладений платіж' : order.payment_method === 'online' ? 'Карткою онлайн' : 'Переказ на картку'}</dd></div>
     </dl>
-    <p className="hint">{order.payment_method === 'cod' ? 'Оплата при отриманні. Доставку та комісію перевізника сплачуєте окремо.' : Number(order.total) > 0 ? 'Менеджер надішле реквізити у чат. Після оплати надішліть квитанцію боту як фото або документ.' : 'Додаткова оплата товарів не потрібна. Умови доставки уточнить менеджер.'}</p>
+    {order.payment_method === 'online' && Number(order.total) > 0 ? <OnlinePayment order={order} /> : <p className="hint">{order.payment_method === 'cod' ? 'Оплата при отриманні. Доставку та комісію перевізника сплачуєте окремо.' : Number(order.total) > 0 ? 'Менеджер надішле реквізити у чат. Після оплати надішліть квитанцію боту як фото або документ.' : 'Додаткова оплата товарів не потрібна. Умови доставки уточнить менеджер.'}</p>}
     <div className="actions order-success-actions">
       <button className="primary" onClick={onChat}>Чат замовлення</button>
       <button className="secondary" onClick={onOrders}>Мої замовлення</button>

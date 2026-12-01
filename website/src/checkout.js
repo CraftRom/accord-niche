@@ -29,7 +29,7 @@ export function readCheckoutAttempt() {
        !/^[a-f0-9]{64}$/.test(value?.payload?.quote_token || '') || !Array.isArray(value.lines) || value.lines.length>30)return null
     for(const name of ['contact_surname','contact_name','contact_phone','city','address'])if(typeof value.payload[name]!=='string')return null
     for(const name of ['contact_patronymic','promo_code','comment'])if(value.payload[name]!=null && typeof value.payload[name]!=='string')return null
-    if(!['warehouse','courier'].includes(value.payload.delivery_method) || !['cod','card'].includes(value.payload.payment_method) || value.payload.terms_accepted!==true)return null
+    if(!['warehouse','courier'].includes(value.payload.delivery_method) || !['cod','card','online'].includes(value.payload.payment_method) || value.payload.terms_accepted!==true)return null
     if(!value.lines.length || value.lines.some(line=>!Number.isSafeInteger(line?.product?.id) || typeof line.product.name!=='string' || !Number.isFinite(Number(line.product.price)) || !Number.isInteger(line.qty) || line.qty<1 || line.qty>99))return null
     return value
   }catch{return null}

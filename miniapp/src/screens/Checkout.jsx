@@ -852,7 +852,14 @@ export function Checkout({ config, cart, profile, onDone, onLegal }) {
         >
           Накладений платіж
         </button>
+        {config.online_payment?.enabled && <button
+          aria-pressed={form.payment_method === 'online'}
+          onClick={() => setForm((f) => ({ ...f, payment_method: 'online' }))}
+        >
+          Карткою онлайн
+        </button>}
       </div>
+      {form.payment_method === 'online' && <p className="hint">Visa, Mastercard, Apple Pay, Google Pay — на захищеній сторінці {config.online_payment?.title}. Дані картки магазин не бачить.</p>}
 
       <div className="field">
         <label htmlFor="promo"><span>Промокод</span><Requirement optional /></label>

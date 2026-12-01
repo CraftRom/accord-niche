@@ -233,6 +233,10 @@ export const api = {
     moderationSettings: () => request('/blog/moderation-settings'),
     saveModerationSettings: (body) => request('/blog/moderation-settings', {method:'PUT',body}),
   },
+  payments: {
+    config: () => request('/payments/config'),
+    order: (orderId) => request('/payments/orders/' + orderId),
+  },
   inventory: {
     get: (productId) => request('/inventory/products/' + productId),
     receive: (productId, body) => request('/inventory/products/' + productId + '/receipts', {method: 'POST', body}),

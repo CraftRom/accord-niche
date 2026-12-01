@@ -472,6 +472,11 @@ export function openLink(url) {
   webApp()?.openTelegramLink ? webApp().openTelegramLink(url) : window.open(url, '_blank')
 }
 
+/** An external https page (the payment page) in the in-app browser; t.me links use openLink. */
+export function openExternal(url) {
+  webApp()?.openLink ? webApp().openLink(url) : window.open(url, '_blank', 'noopener')
+}
+
 /** Нативний діалог замість window.confirm — той у Telegram виглядає чужим. */
 export function confirm(message) {
   return new Promise((resolve) => {
