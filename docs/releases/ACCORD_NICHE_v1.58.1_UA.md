@@ -33,5 +33,5 @@
 
 ## Перевірки
 
-`backend/tests_accord` (з них 4 нові в `test_payments.py`), `run_all.sh`, тести й збірки сайту, Mini App і панелі,
+`backend/tests_accord` (з них 3 нові в `test_payments.py` і посилена перевірка monobank), `run_all.sh`, тести й збірки сайту, Mini App і панелі,
 браузерні набори.
