@@ -10,7 +10,9 @@ export function useSuggestions(name, options, pick, close) {
   const [active, setActive] = useState(-1)
   const list = 'accord-' + name + '-list'
   // A new search result resets the highlight; re-rendering the same list does not.
-  const key = options.map(item => item.ref).join('|')
+  // Villages have no CityRef: their identity is the SettlementRef.
+  const id = item => item.settlement_ref || item.ref
+  const key = options.map(id).join('|')
   useEffect(() => setActive(-1), [key])
   const onKeyDown = event => {
     if (!options.length) return
@@ -29,7 +31,7 @@ export function useSuggestions(name, options, pick, close) {
   const inputProps = {role:'combobox', 'aria-autocomplete':'list', 'aria-expanded':options.length > 0, 'aria-controls':list,
     'aria-activedescendant':active >= 0 ? list + '-' + active : undefined, onKeyDown}
   const listbox = label => options.length > 0 && <div className="suggestions" id={list} role="listbox" aria-label={label}>{options.map((item, index) =>
-    <button type="button" role="option" tabIndex={-1} id={list + '-' + index} key={item.ref} aria-selected={index === active} className={index === active ? 'active' : undefined}
+    <button type="button" role="option" tabIndex={-1} id={list + '-' + index} key={id(item)} aria-selected={index === active} className={index === active ? 'active' : undefined}
       onMouseDown={event => event.preventDefault()} onClick={() => pick(item)}>{item.label}</button>)}</div>
   return { inputProps, listbox }
 }

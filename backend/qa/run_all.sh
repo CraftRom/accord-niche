@@ -262,6 +262,7 @@ run edges qa/qa_edges.py
 run dialect qa/qa_dialect.py
 run orders_delete qa/qa_orders_delete.py
 run settings_save qa/qa_settings_save.py
+run np-catalog qa/qa_delivery_paging.py
 run novaposhta qa/qa_novaposhta.py
 run product-io qa/qa_product_io.py
 run e2e qa/qa_e2e.py

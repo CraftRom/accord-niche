@@ -2169,3 +2169,14 @@ input, textarea, select {
 /* Brands replaced categories: one flat, searchable list in the sheet. */
 .brand-list { display: grid; gap: 4px; }
 .brand-list .category-tree-root { width: 100%; }
+
+/* Довідник Нової пошти: сторінки, ручне введення, поля курʼєра.
+   Ті самі правила, що й у Mini App ELFAR. */
+.combo-more,.combo-manual{display:block;width:100%;min-height:44px;padding:10px 14px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--card);color:var(--accent);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.combo-manual{color:var(--tg-hint)}
+.combo-more:disabled{opacity:.65;cursor:wait}
+.text-action{display:inline;padding:0;border:0;background:transparent;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
+.courier-fields{display:block;min-width:0}
+.courier-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.courier-row .field{min-width:0}
+@media(max-width:360px){.courier-row{grid-template-columns:1fr}}

@@ -154,13 +154,14 @@ async def scenario():
             "відділення сортуються за номером, а не за назвою", numbers)
     r.check(picked[0].is_postomat and not picked[1].is_postomat,
             "поштомат позначений окремо")
-    r.check(calls[0]["methodProperties"] == {"CityRef": "city-dnipro"},
-            "місто шукається за CityRef", calls[0]["methodProperties"])
+    r.check(calls[0]["methodProperties"]["CityRef"] == "city-dnipro"
+            and calls[0]["methodProperties"]["Page"] == "1",
+            "місто шукається за CityRef з пагінацією", calls[0]["methodProperties"])
 
     print("\n--- село без CityRef ---")
     reset()
     await np.warehouses(KEY, "", "settlement-dnipryany")
-    r.check(calls[0]["methodProperties"] == {"SettlementRef": "settlement-dnipryany"},
+    r.check(calls[0]["methodProperties"]["SettlementRef"] == "settlement-dnipryany",
             "село шукається за SettlementRef", calls[0]["methodProperties"])
     r.check("CityRef" not in calls[0]["methodProperties"],
             "обидва ключі одразу не надсилаються — перевізник відповів би порожньо")
@@ -173,8 +174,9 @@ async def scenario():
     by_street = await np.warehouses(KEY, "city-dnipro", query="широка")
     r.check([w.number for w in by_street] == [100], "фільтр за вулицею",
             [w.number for w in by_street])
-    r.check(len(calls) == 1,
-            "перелік міста тягнеться один раз, фільтр рахується в нас", len(calls))
+    r.check(len(calls) == 2
+            and all("FindByString" in row["methodProperties"] for row in calls),
+            "номер/вулиця шукаються безпосередньо у провайдера", len(calls))
 
     print("\n--- зміна ключа знецінює кеш ---")
     reset()
@@ -263,8 +265,14 @@ async def scenario():
     r.check(len(items) == len(WAREHOUSE_ROWS),
             "відмова за CityRef не зупиняє пошук: SettlementRef знаходить відділення",
             len(items))
-    r.check(calls[-1]["methodProperties"] == {"SettlementRef": "settlement-village"},
+    r.check([c["methodProperties"].get("SettlementRef") for c in calls][-1] == "settlement-village",
             "другий запит іде за SettlementRef", calls[-1]["methodProperties"])
+
+    reset()
+    response_queue.extend([{"success": False, "errors": ["CityRef is invalid"]},
+                           {"success": True, "data": []}])
+    items = await np.warehouses(KEY, "city-village", "settlement-village")
+    r.check(items == [], "відповів хоч один варіант — «нічого не знайдено», а не помилка", items)
 
     reset()
     try:
@@ -342,6 +350,8 @@ async def scenario():
             "/api/shop/delivery/warehouses?city_ref=city-dnipro", headers=head)
         r.check([w["number"] for w in whs.json()["items"]] == [3, 7, 100],
                 "вітрина отримує відділення по порядку")
+        r.check({w["city_ref"] for w in whs.json()["items"]} == {"city-dnipro"},
+                "відділення віддає свій CityRef — для сіл накладна бере саме його")
 
         # Розрахунок рахується від кошика на сервері, тож для перевірки
         # там має щось лежати. Порожній кошик — окремий випадок нижче.
@@ -374,6 +384,19 @@ async def scenario():
         r.check(body["approximate"] is True,
                 "навіть розрахунок перевізника лишається приблизним: "
                 "фактичну вагу знають лише на відділенні")
+
+        # Село без CityRef: getDocumentPrice приймає лише CityRef, тож
+        # запит із SettlementRef гарантовано відхиляють. Раніше ми все одно
+        # ходили до перевізника; тепер одразу віддаємо «від».
+        np.reset_cache()
+        reset()
+        priced = await client.get(
+            "/api/shop/delivery/price?settlement_ref=settlement-dnipryany", headers=head)
+        r.check(priced.status_code == 200 and priced.json()["source"] == "settings",
+                "для села без CityRef — «від» із налаштувань", priced.json())
+        r.check(not any(c["calledMethod"] == "getDocumentPrice" for c in calls),
+                "без CityRef не робимо приреченого запиту до перевізника",
+                [c["calledMethod"] for c in calls])
 
         print("\n--- комісія рахується від того, що віддадуть ---")
         # Знижка за обсяг зменшує суму, яку покупець платить на

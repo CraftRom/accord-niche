@@ -47,10 +47,10 @@ check('GET is not retried into a known pause', api.includes("!(res.status === 50
 check('error carries retryAfter', api.includes('error.retryAfter = retryAfter'))
 check('both directory searches use the outage rule',
   (checkout.match(/if \(directoryUnavailable\(err\)\) setDirectoryDown\(true\)/g) || []).length === 2)
-check('a directory outage keeps checkout open (manual entry, not a blocked form)',
-  checkout.includes('const directory = Boolean(config.novaposhta_enabled) && !directoryDown'))
+check('manual-entry hint still shown when directory is down',
+  checkout.includes('Довідник зараз недоступний. Введіть населений пункт вручну.'))
 check('backend maps provider outage to 503 with Retry-After',
   router.includes('isinstance(exc, np.NovaPoshtaUnavailable)') && router.includes('"Retry-After"'))
-check('both directory routes (cities, warehouses) use the shared mapping',
-  (router.match(/raise _directory_error\(exc\) from exc/g) || []).length === 2)
+check('all directory routes use the shared mapping',
+  (router.match(/raise _directory_error\(exc\) from exc/g) || []).length === 3)
 console.log(`CHECKOUT DIRECTORY OUTAGE: ${passed}/${passed}`)

@@ -10,7 +10,7 @@ const product={id:42,name:'Реальний аромат 5 мл',brand:'Брен
 const button=(document,text)=>[...document.querySelectorAll('button')].find(node=>node.textContent.trim()===text)
 async function waitFor(check){const until=Date.now()+5000;while(Date.now()<until){if(check())return;await new Promise(resolve=>setTimeout(resolve,15))}assert.ok(check(),'Checkout DOM did not become ready')}
 function input(window,node,value){Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(node,value);node.dispatchEvent(new window.Event('input',{bubbles:true}))}
-function mount({mode='normal',path='/checkout',pending=null,defaults=null,cityRequests=null,site={}}={}){
+function mount({mode='normal',path='/checkout',pending=null,defaults=null,cityRequests=null,warehouseRequests=null,site={}}={}){
   const dom=new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>',{url:'https://accordniche.pp.ua'+path,runScripts:'outside-only',pretendToBeVisual:true})
   const window=dom.window,calls=[]
   let price=100,cartFailure=false,accepted=pending?99:null,posts=0
@@ -25,7 +25,8 @@ function mount({mode='normal',path='/checkout',pending=null,defaults=null,cityRe
     if(url.pathname==='/api/public/products')return cartFailure?response({},503):response([{...product,price:String(price)}])
     if(url.pathname==='/api/web/delivery/config')return response({courier_enabled:true,novaposhta_enabled:Boolean(cityRequests)})
     if(url.pathname==='/api/web/checkout/defaults')return defaults?defaults:response({})
-    if(url.pathname==='/api/web/delivery/cities')return cityRequests(url.searchParams.get('q'))
+    if(url.pathname==='/api/web/delivery/cities')return cityRequests(url.searchParams.get('q'),Number(url.searchParams.get('page') || 1))
+    if(url.pathname==='/api/web/delivery/warehouses' && warehouseRequests)return warehouseRequests(url.searchParams,Number(url.searchParams.get('page') || 1))
     if(url.pathname==='/api/web/delivery/warehouses')return response({items:[{ref:'branch-one',label:'Відділення №1',number:'1'}]})
     if(url.pathname==='/api/web/checkout/quote'){
       const {items}=JSON.parse(options.body),qty=items[0].qty
@@ -193,6 +194,41 @@ test('courier switch removes warehouse address and directory selection',async()=
     await waitFor(()=>app.window.location.pathname==='/order/success')
     const sent=JSON.parse(app.calls.find(call=>call.url.pathname==='/api/web/checkout').options.body)
     assert.equal(sent.delivery_method,'courier');assert.equal(sent.delivery_warehouse_ref,null);assert.equal(sent.delivery_city_ref,'kyiv')
+  }finally{app.close()}
+})
+
+test('a village without CityRef stays picked, pages load on demand and the waybill gets the branch CityRef',async()=>{
+  const cityPages=[]
+  const app=mount({
+    cityRequests:(q,page)=>{cityPages.push(page);return response(page===1
+      ?{items:[{ref:'',settlement_ref:'village-a',label:'Липове (Полтавська обл.)'},{ref:'',settlement_ref:'village-b',label:'Липове (Сумська обл.)'}],page:1,has_more:true}
+      :{items:[{ref:'',settlement_ref:'village-b',label:'Липове (Сумська обл.)'},{ref:'',settlement_ref:'village-c',label:'Липове (Київська обл.)'}],page:2,has_more:false})},
+    warehouseRequests:(params,page)=>{assert.equal(params.get('settlement_ref'),'village-c');return response(page===1
+      ?{items:[{ref:'wh-1',label:'Відділення №1',city_ref:'city-of-branch'}],page:1,has_more:true}
+      :{items:[{ref:'wh-2',label:'Відділення №2',city_ref:'city-of-branch'}],page:2,has_more:false})}})
+  try{
+    await waitFor(()=>app.document.getElementById('accord-city'))
+    input(app.window,app.document.getElementById('accord-city'),'Липове')
+    await waitFor(()=>button(app.document,'ПОКАЗАТИ ЩЕ НАСЕЛЕНІ ПУНКТИ'))
+    button(app.document,'ПОКАЗАТИ ЩЕ НАСЕЛЕНІ ПУНКТИ').click()
+    await waitFor(()=>button(app.document,'Липове (Київська обл.)'))
+    const options=[...app.document.querySelectorAll('[aria-label="Знайдені населені пункти"] [role="option"]')].map(o=>o.textContent)
+    assert.deepEqual(options,['Липове (Полтавська обл.)','Липове (Сумська обл.)','Липове (Київська обл.)'],'pages append without duplicates')
+    assert.equal(button(app.document,'ПОКАЗАТИ ЩЕ НАСЕЛЕНІ ПУНКТИ'),undefined)
+    button(app.document,'Липове (Київська обл.)').click()
+    await waitFor(()=>button(app.document,'ПОКАЗАТИ ЩЕ ВІДДІЛЕННЯ'))
+    const before=cityPages.length
+    await new Promise(resolve=>setTimeout(resolve,450))
+    assert.equal(cityPages.length,before,'a picked village does not search cities again')
+    assert.equal(app.document.querySelector('[aria-label="Знайдені населені пункти"]'),null)
+    button(app.document,'ПОКАЗАТИ ЩЕ ВІДДІЛЕННЯ').click()
+    await waitFor(()=>button(app.document,'Відділення №2'));button(app.document,'Відділення №2').click()
+    for(const [name,value] of Object.entries({contact_surname:'Покупець',contact_name:'Дмитро',contact_phone:'0671234567'}))input(app.window,app.document.getElementById('accord-'+name),value)
+    app.document.querySelector('[name="terms_accepted"]').click()
+    await waitFor(()=>button(app.document,'ПІДТВЕРДИТИ ЗАМОВЛЕННЯ'));submit(app)
+    await waitFor(()=>app.window.location.pathname==='/order/success')
+    const sent=JSON.parse(app.calls.find(call=>call.url.pathname==='/api/web/checkout').options.body)
+    assert.equal(sent.delivery_warehouse_ref,'wh-2');assert.equal(sent.delivery_city_ref,'city-of-branch')
   }finally{app.close()}
 })
 

@@ -28,6 +28,12 @@ export function CheckoutPage({site={},shop,cart,products,go,complete,cartRequest
   const [summaryOpen,setSummaryOpen]=useState(false)
   const [cityOptions,setCityOptions]=useState([])
   const [warehouseOptions,setWarehouseOptions]=useState([])
+  // Сторінки довідника, як у Mini App: однойменних сіл і відділень у
+  // великому місті більше, ніж одна відповідь перевізника.
+  const [cityPage,setCityPage]=useState(1)
+  const [cityMore,setCityMore]=useState(false)
+  const [warehousePage,setWarehousePage]=useState(1)
+  const [warehouseMore,setWarehouseMore]=useState(false)
   const [directoryBusy,setDirectoryBusy]=useState('')
   const [cityRef,setCityRef]=useState(attempt?.payload.delivery_city_ref || '')
   const [settlementRef,setSettlementRef]=useState('')
@@ -75,28 +81,39 @@ export function CheckoutPage({site={},shop,cart,products,go,complete,cartRequest
     }).catch(()=>{})
     return()=>{active=false}
   },[shop.account.has_session,npLoaded,np.courier_enabled,Boolean(attempt)])
+  // Обраний пункт — це CityRef або (для сіл) лише SettlementRef. Раніше
+  // перевірявся тільки CityRef, і після вибору села список відкривався знову.
+  const cityPicked=Boolean(cityRef || settlementRef)
   useEffect(()=>{
-    setCityOptions([])
-    if(!np.novaposhta_enabled || cityRef || form.city.trim().length<2 || locked)return
+    if(cityPage===1)setCityOptions([])
+    if(!np.novaposhta_enabled || cityPicked || form.city.trim().length<2 || locked){setCityMore(false);return}
     let active=true
     const timer=setTimeout(()=>{
       setDirectoryBusy('city')
-      shop.request('/delivery/cities?q='+encodeURIComponent(form.city.trim())).then(result=>{if(active){setCityOptions(result.items || []);setDeliveryNote(result.manual?'Довідник недоступний. Введіть населений пункт і адресу вручну.':'')}})
+      shop.request('/delivery/cities?q='+encodeURIComponent(form.city.trim())+'&page='+cityPage).then(result=>{if(active){
+        const incoming=result.items || []
+        setCityOptions(previous=>{const seen=new Set((cityPage===1?[]:previous).map(item=>item.settlement_ref || item.ref));return [...(cityPage===1?[]:previous),...incoming.filter(item=>{const id=item.settlement_ref || item.ref;if(!id || seen.has(id))return false;seen.add(id);return true})]})
+        setCityMore(Boolean(result.has_more) && !result.manual)
+        setDeliveryNote(result.manual?'Довідник недоступний. Введіть населений пункт і адресу вручну.':'')}})
         .catch(()=>{if(active)setDeliveryNote('Не вдалося завантажити міста. Доступне ручне введення.')}).finally(()=>{if(active)setDirectoryBusy('')})
-    },350)
+    },cityPage===1?350:0)
     return()=>{active=false;clearTimeout(timer);setDirectoryBusy('')}
-  },[np.novaposhta_enabled,form.city,cityRef,locked])
+  },[np.novaposhta_enabled,form.city,cityPicked,cityPage,locked])
   useEffect(()=>{
-    setWarehouseOptions([])
-    if(!np.novaposhta_enabled || form.delivery_method!=='warehouse' || (!cityRef&&!settlementRef) || warehouseRef || locked)return
+    if(warehousePage===1)setWarehouseOptions([])
+    if(!np.novaposhta_enabled || form.delivery_method!=='warehouse' || !cityPicked || warehouseRef || locked){setWarehouseMore(false);return}
     let active=true
     const timer=setTimeout(()=>{
       setDirectoryBusy('warehouse')
-      shop.request('/delivery/warehouses?city_ref='+encodeURIComponent(cityRef)+'&settlement_ref='+encodeURIComponent(settlementRef)+'&q='+encodeURIComponent(form.address)).then(result=>{if(active){setWarehouseOptions(result.items || []);setDeliveryNote(result.manual?'Довідник недоступний. Вкажіть відділення або поштомат вручну.':'')}})
+      shop.request('/delivery/warehouses?city_ref='+encodeURIComponent(cityRef)+'&settlement_ref='+encodeURIComponent(settlementRef)+'&q='+encodeURIComponent(form.address)+'&page='+warehousePage).then(result=>{if(active){
+        const incoming=result.items || []
+        setWarehouseOptions(previous=>{const seen=new Set((warehousePage===1?[]:previous).map(item=>item.ref));return [...(warehousePage===1?[]:previous),...incoming.filter(item=>item.ref && !seen.has(item.ref) && seen.add(item.ref))]})
+        setWarehouseMore(Boolean(result.has_more) && !result.manual)
+        setDeliveryNote(result.manual?'Довідник недоступний. Вкажіть відділення або поштомат вручну.':'')}})
         .catch(()=>{if(active)setDeliveryNote('Не вдалося завантажити відділення. Доступне ручне введення.')}).finally(()=>{if(active)setDirectoryBusy('')})
-    },350)
+    },warehousePage===1?350:0)
     return()=>{active=false;clearTimeout(timer);setDirectoryBusy('')}
-  },[np.novaposhta_enabled,form.delivery_method,cityRef,settlementRef,form.address,warehouseRef,locked])
+  },[np.novaposhta_enabled,form.delivery_method,cityPicked,cityRef,settlementRef,form.address,warehouseRef,warehousePage,locked])
   async function preview() {
     if(blocked || !items.length || attempt || busy.current)return null
     const sequence=++quoteSequence.current,captured=signature
@@ -137,7 +154,7 @@ export function CheckoutPage({site={},shop,cart,products,go,complete,cartRequest
       const validation=checkoutErrors(form)
       setErrors(validation)
       if(Object.keys(validation).length){setError('Перевірте позначені поля. Ваші дані збережено у формі.');requestAnimationFrame(()=>document.querySelector('#accord-checkout [aria-invalid="true"]')?.focus());return}
-      const payload={...form,attribution:checkoutCampaign(),contact_surname:form.contact_surname.trim(),contact_name:form.contact_name.trim(),contact_patronymic:form.contact_patronymic.trim()||null,contact_phone:phoneNumber(form.contact_phone),city:form.city.trim(),address:form.address.trim(),delivery_city_ref:cityRef||null,delivery_warehouse_ref:form.delivery_method==='warehouse'?warehouseRef||null:null,promo_code:form.promo_code.trim()||null,comment:form.comment.trim()||null,quote_token:currentQuote.quote_token,checkout_key:crypto.randomUUID().replaceAll('-','')}
+      const payload={...form,attribution:checkoutCampaign(),contact_surname:form.contact_surname.trim(),contact_name:form.contact_name.trim(),contact_patronymic:form.contact_patronymic.trim()||null,contact_phone:phoneNumber(form.contact_phone),city:form.city.trim(),address:form.address.trim(),delivery_city_ref:cityRef||settlementRef||null,delivery_warehouse_ref:form.delivery_method==='warehouse'?warehouseRef||null:null,promo_code:form.promo_code.trim()||null,comment:form.comment.trim()||null,quote_token:currentQuote.quote_token,checkout_key:crypto.randomUUID().replaceAll('-','')}
       outgoing={payload,lines:lines.map(line=>({product:{...line.product,price:currentQuote.items?.find(item=>item.product_id===line.product.id)?.unit_price ?? line.product.price},qty:line.qty})),total:currentQuote.total}
       rememberCheckoutAttempt(outgoing);setAttempt(outgoing)
     }
@@ -158,10 +175,12 @@ export function CheckoutPage({site={},shop,cart,products,go,complete,cartRequest
       }
     }finally{busy.current=false;if(alive.current)setSubmitting(false)}
   }
-  const pickCity=item=>{update('city',item.label);update('address','');setCityRef(item.ref);setSettlementRef(item.settlement_ref || '');setWarehouseRef('');setCityOptions([]);document.getElementById('accord-address')?.focus()}
-  const pickWarehouse=item=>{update('address',item.label);setWarehouseRef(item.ref);setWarehouseOptions([])}
-  const citySuggest=useSuggestions('city',cityOptions.slice(0,12),pickCity,()=>setCityOptions([]))
-  const warehouseSuggest=useSuggestions('address',warehouseOptions.slice(0,15),pickWarehouse,()=>setWarehouseOptions([]))
+  const pickCity=item=>{update('city',item.label);update('address','');setCityRef(item.ref || '');setSettlementRef(item.settlement_ref || '');setWarehouseRef('');setWarehousePage(1);setCityOptions([]);setCityMore(false);document.getElementById('accord-address')?.focus()}
+  // У села CityRef немає, а накладна потребує саме його: відділення
+  // знає свій CityRef, тож після вибору беремо його.
+  const pickWarehouse=item=>{update('address',item.label);setWarehouseRef(item.ref);if(item.city_ref)setCityRef(item.city_ref);setWarehouseOptions([]);setWarehouseMore(false)}
+  const citySuggest=useSuggestions('city',cityOptions,pickCity,()=>{setCityOptions([]);setCityMore(false)})
+  const warehouseSuggest=useSuggestions('address',warehouseOptions,pickWarehouse,()=>{setWarehouseOptions([]);setWarehouseMore(false)})
   const quoteLines=new Map((currentQuote?.items || []).map(line=>[line.product_id,line]))
   return <main className="shell commerce-page"><button className="back-link" onClick={()=>go('/catalog')}>← Повернутися в каталог</button><p className="eyebrow">ОФОРМЛЕННЯ ПОКУПКИ</p><h1>Ваше замовлення</h1>
     {attempt && <section className="checkout-recovery" role="status"><h2>Перевірка надісланого замовлення</h2><p>Повторне підтвердження використовує той самий запит і не створює дубль. Дані зафіксовані до отримання результату.</p><button type="button" className="btn outline" disabled={checking || submitting} onClick={recover}>{checking?'ПЕРЕВІРЯЄМО…':'ПЕРЕВІРИТИ РЕЗУЛЬТАТ'}</button></section>}
@@ -175,11 +194,13 @@ export function CheckoutPage({site={},shop,cart,products,go,complete,cartRequest
         <Field name="contact_phone" label="Номер телефону" maxLength={32} type="tel" value={form.contact_phone} onChange={value=>update('contact_phone',value)} autoComplete="tel" placeholder="+380XXXXXXXXX" error={errors.contact_phone}/>
       </div><p className="shop-hint">Вхід у Google не потрібний для покупки. Ми зв’яжемося за цим номером щодо замовлення.</p></section>
       <section className="commerce-panel"><span className="step-label">02 / ДОСТАВКА</span><h2>Доставка Новою поштою</h2>
-        {np.courier_enabled && <div className="payment-methods">{[['warehouse','Відділення / поштомат'],['courier','Кур’єр']].map(([method,label])=><label key={method}><input name="delivery-method" type="radio" checked={form.delivery_method===method} onChange={()=>{update('delivery_method',method);update('address','');setWarehouseRef('');setWarehouseOptions([])}}/>{label}</label>)}</div>}
-        <Field name="city" label="Місто / населений пункт" maxLength={128} autoComplete="address-level2" value={form.city} onChange={value=>{update('city',value);update('address','');setCityRef('');setSettlementRef('');setWarehouseRef('')}} placeholder="Почніть вводити місто" error={errors.city} inputProps={np.novaposhta_enabled?citySuggest.inputProps:{}}/>
+        {np.courier_enabled && <div className="payment-methods">{[['warehouse','Відділення / поштомат'],['courier','Кур’єр']].map(([method,label])=><label key={method}><input name="delivery-method" type="radio" checked={form.delivery_method===method} onChange={()=>{update('delivery_method',method);update('address','');setWarehouseRef('');setWarehousePage(1);setWarehouseOptions([])}}/>{label}</label>)}</div>}
+        <Field name="city" label="Місто / населений пункт" maxLength={128} autoComplete="address-level2" value={form.city} onChange={value=>{update('city',value);update('address','');setCityRef('');setSettlementRef('');setWarehouseRef('');setCityPage(1);setWarehousePage(1)}} placeholder="Почніть вводити місто" error={errors.city} inputProps={np.novaposhta_enabled?citySuggest.inputProps:{}}/>
         {citySuggest.listbox('Знайдені населені пункти')}
-        <Field name="address" label={form.delivery_method==='courier'?'Адреса доставки':'Номер або адреса відділення / поштомата'} maxLength={255} autoComplete={form.delivery_method==='courier'?'street-address':'off'} value={form.address} onChange={value=>{update('address',value);setWarehouseRef('')}} placeholder={form.delivery_method==='courier'?'Вулиця, будинок, квартира':'Відділення №… або поштомат №…'} error={errors.address} inputProps={np.novaposhta_enabled&&form.delivery_method==='warehouse'?warehouseSuggest.inputProps:{}}/>
+        {cityMore && cityOptions.length>0 && <button type="button" className="btn outline" style={{width:'100%',marginBottom:12}} disabled={directoryBusy==='city'} onClick={()=>setCityPage(page=>page+1)}>{directoryBusy==='city'?'ЗАВАНТАЖУЄМО…':'ПОКАЗАТИ ЩЕ НАСЕЛЕНІ ПУНКТИ'}</button>}
+        <Field name="address" label={form.delivery_method==='courier'?'Адреса доставки':'Номер або адреса відділення / поштомата'} maxLength={255} autoComplete={form.delivery_method==='courier'?'street-address':'off'} value={form.address} onChange={value=>{update('address',value);setWarehouseRef('');setWarehousePage(1)}} placeholder={form.delivery_method==='courier'?'Вулиця, будинок, квартира':'Відділення №… або поштомат №…'} error={errors.address} inputProps={np.novaposhta_enabled&&form.delivery_method==='warehouse'?warehouseSuggest.inputProps:{}}/>
         {warehouseSuggest.listbox('Знайдені відділення')}
+        {warehouseMore && warehouseOptions.length>0 && <button type="button" className="btn outline" style={{width:'100%',marginBottom:12}} disabled={directoryBusy==='warehouse'} onClick={()=>setWarehousePage(page=>page+1)}>{directoryBusy==='warehouse'?'ЗАВАНТАЖУЄМО…':'ПОКАЗАТИ ЩЕ ВІДДІЛЕННЯ'}</button>}
         {directoryBusy && <p className="shop-hint" role="status">Шукаємо {directoryBusy==='city'?'населений пункт':'відділення'}…</p>}
         <p className="shop-hint" role="status">{deliveryNote || 'Якщо потрібного варіанта немає в довіднику, введіть населений пункт і повну адресу вручну.'}</p>
       </section>

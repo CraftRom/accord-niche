@@ -406,7 +406,7 @@ export const api = {
   cancelOrder: (id) => request(`/orders/${id}/cancel`, { method: 'POST' }),
 
   delivery: {
-    cities: (q) => request(`/delivery/cities?q=${encodeURIComponent(q)}`),
+    cities: (q, page = 1) => request(`/delivery/cities?q=${encodeURIComponent(q)}&page=${page}`),
     price: (cityRef, settlementRef, method, paymentMethod) =>
       request(
         `/delivery/price?city_ref=${encodeURIComponent(cityRef || '')}` +
@@ -414,12 +414,15 @@ export const api = {
         `&method=${encodeURIComponent(method)}` +
         `&payment_method=${encodeURIComponent(paymentMethod)}`,
       ),
-    warehouses: (cityRef, settlementRef, q = '') =>
+    warehouses: (cityRef, settlementRef, q = '', page = 1) =>
       request(
         `/delivery/warehouses?city_ref=${encodeURIComponent(cityRef || '')}` +
         `&settlement_ref=${encodeURIComponent(settlementRef || '')}` +
-        `&q=${encodeURIComponent(q)}`,
+        `&q=${encodeURIComponent(q)}&page=${page}`,
       ),
+    streets: (settlementRef, q, page = 1) =>
+      request(`/delivery/streets?settlement_ref=${encodeURIComponent(settlementRef || '')}` +
+        `&q=${encodeURIComponent(q)}&page=${page}`),
   },
 
   payments: {
