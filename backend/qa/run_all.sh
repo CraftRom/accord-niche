@@ -177,6 +177,7 @@ run miniapp-support qa/qa_miniapp_support.py
 run support-migration qa/qa_support_request_migration.py
 run bot-lifecycle qa/qa_bot_lifecycle.py
 run bot-inputs qa/qa_bot_inputs.py
+run shop-write-budget qa/qa_shop_write_budget.py
 run bot-checkout-nav qa/qa_bot_checkout_navigation.py
 run bot-text-receipts qa/qa_bot_text_receipts.py
 run qa-isolation qa/qa_isolation.py

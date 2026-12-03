@@ -165,8 +165,12 @@ async def subscribe_order_events() -> AsyncIterator[dict | None]:
     """Події Redis; ``None`` — heartbeat. При недоступному Redis local fallback."""
     url = _redis_url()
     if not url:
-        async for item in _local_events():
-            yield item
+        local_stream = _local_events()
+        try:
+            async for item in local_stream:
+                yield item
+        finally:
+            await local_stream.aclose()
         return
 
     try:
@@ -216,5 +220,9 @@ async def subscribe_order_events() -> AsyncIterator[dict | None]:
             exc,
             extra={"event": "realtime.subscribe.fallback"},
         )
-        async for item in _local_events():
-            yield item
+        local_stream = _local_events()
+        try:
+            async for item in local_stream:
+                yield item
+        finally:
+            await local_stream.aclose()
