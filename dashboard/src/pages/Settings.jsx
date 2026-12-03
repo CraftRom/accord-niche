@@ -23,21 +23,6 @@ const SHIPPING_KEYS = [['warehouse', 'Відділення Нової пошти
 
 const FIELDS = [
   {
-    title: 'Автовідповіді',
-    toggle: 'auto_replies_enabled',
-    hint: 'Загальний вимикач усієї FAQ-автоматики: приватні повідомлення, підтримка, групи, згадки @бота та привітання при додаванні до групи. Команди, оформлення замовлень, відповіді менеджерів і сповіщення про замовлення працюють далі. Зміни застосовуються протягом 30 секунд.',
-    items: [
-      { key: 'faq_private_enabled', label: 'Приватні повідомлення', bool: true,
-        hint: 'Відповіді на типові питання поза активним зверненням у підтримку.' },
-      { key: 'faq_support_enabled', label: 'Звернення в підтримку', bool: true,
-        hint: 'FAQ в активному зверненні. Коли менеджер уже веде розмову, бот не втручається.' },
-      { key: 'faq_public_enabled', label: 'Звичайні Telegram-групи', bool: true,
-        hint: 'Реакція на типові питання без прямої згадки бота.' },
-      { key: 'faq_admin_chat_enabled', label: 'Робочий чат замовлень', bool: true,
-        hint: 'Реакція без згадки у чаті команди. Поки загальна автоматика ввімкнена, прямі згадки працюють і з вимкненим перемикачем групи.' },
-    ],
-  },
-  {
     title: 'Бонуси',
     toggle: 'bonus_enabled',
     hint: 'Вимкнений модуль клієнт не бачить зовсім: ні балансу, ні перемикача ' +
@@ -836,7 +821,6 @@ export default function Settings() {
           {/* Поля вимкненого модуля лишаються видимими, лише приглушеними:
               їх треба налаштувати ДО того, як вмикати */}
           <div className={group.toggle && !form[group.toggle] ? 'settings-paused' : ''}>
-          {group.title === 'Автовідповіді' && !form.auto_replies_enabled && <p className="faint" role="status">Уся FAQ-автоматика вимкнена. Налаштування каналів збережені для наступного ввімкнення.</p>}
           {visibleItems(group, { expanded: expanded.has(group.title), searching: Boolean(needle) }).map((item) => (
             <Field key={item.key} id={`setting-${item.key}`} label={item.label} hint={item.hint}>
               {item.map ? (
@@ -858,13 +842,12 @@ export default function Settings() {
                   <input
                     type="checkbox"
                     role="switch" aria-label={item.label}
-                    disabled={group.title === 'Автовідповіді' && !form.auto_replies_enabled}
                     checked={Boolean(form[item.key])}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, [item.key]: e.target.checked }))
                     }
                   />
-                  {group.title === 'Автовідповіді' && !form.auto_replies_enabled ? 'Призупинено' : form[item.key] ? 'Увімкнено' : 'Вимкнено'}
+                  {form[item.key] ? 'Увімкнено' : 'Вимкнено'}
                 </label>
               ) : (
               <input

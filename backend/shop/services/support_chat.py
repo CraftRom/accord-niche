@@ -98,6 +98,17 @@ def describe_attachment(message) -> dict | None:
             "file_kind": "video",
             "file_name": "Відео",
         }
+    if getattr(message, "video_note", None):
+        return {"file_id": message.video_note.file_id, "file_kind": "video",
+                "file_name": "Відеоповідомлення.mp4"}
+    if getattr(message, "animation", None):
+        # GIF у Telegram — це mp4 без звуку. Раніше такі повідомлення й
+        # «кружечки» не ловив жоден хендлер, і вони мовчки губились.
+        animation = message.animation
+        is_video = (getattr(animation, "mime_type", None) or "").lower() == "video/mp4"
+        return {"file_id": animation.file_id,
+                "file_kind": "video" if is_video else "document",
+                "file_name": (getattr(animation, "file_name", None) or ("Анімація.mp4" if is_video else "Анімація.gif"))[:255]}
     if getattr(message, "voice", None):
         return {
             "file_id": message.voice.file_id,
@@ -152,30 +163,6 @@ async def save_incoming(
     if bot is not None:
         await _notify_staff(bot, repo, thread.id, user, text)
     return saved
-
-
-async def save_automatic_reply(
-    repo: Repository,
-    user,
-    thread_id: int,
-    text: str,
-):
-    """Фіксує FAQ-відповідь усередині активної сесії підтримки.
-
-    ``is_automatic`` та автор «Бот» є суто внутрішніми метаданими панелі.
-    Telegram-клієнту надсилається тільки сам текст FAQ-відповіді, без бейджа,
-    підпису або фрази «сформовано автоматично».
-    """
-    return await repo.add_support_message_if_open({
-        "thread_id": int(thread_id),
-        "user_id": user.id,
-        "direction": "out",
-        "author": "Бот",
-        "text": text,
-        "tg_message_id": None,
-        "is_read": True,
-        "is_automatic": True,
-    })
 
 
 async def _notify_staff(bot, repo: Repository, thread_id: int, user, text: str) -> None:

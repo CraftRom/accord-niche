@@ -4,8 +4,6 @@ from shop.entities import OperatorRole
 
 # Existing business modules; enabling one never grants access to its secrets or restore actions.
 MODULE_FIELDS = frozenset({
-    'auto_replies_enabled', 'faq_private_enabled', 'faq_support_enabled',
-    'faq_public_enabled', 'faq_admin_chat_enabled',
     'bonus_enabled', 'referral_enabled', 'volume_discount_enabled',
     'delivery_courier_enabled', 'salesdrive_enabled', 'backup_enabled',
 })
@@ -25,7 +23,6 @@ INFRA_FIELDS = frozenset({
 })
 # Explicit allowlist: future settings default to system-administrator access.
 ADMIN_FIELDS = frozenset({
-    'auto_replies_enabled',
     'backup_enabled',
     'bonus_enabled',
     'bonus_max_percent',
@@ -38,10 +35,6 @@ ADMIN_FIELDS = frozenset({
     'delivery_courier_enabled',
     'delivery_days',
     'delivery_weight_per_item',
-    'faq_admin_chat_enabled',
-    'faq_private_enabled',
-    'faq_public_enabled',
-    'faq_support_enabled',
     'instagram_url',
     'novaposhta_api_key',
     'novaposhta_cargo_description',
