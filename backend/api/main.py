@@ -249,11 +249,11 @@ async def health(deep: bool = False):
         return {"status": "ok"}
     from sqlalchemy import text
     from fastapi.responses import JSONResponse
-    from shop.db import SessionMaker
+    from shop.db import session_scope
     from shop.worker_health import all_silent
     healthy = not all_silent()
     try:
-        async with SessionMaker() as session:
+        async with session_scope() as session:
             healthy = healthy and (await session.scalar(text("SELECT 1"))) == 1
     except Exception:
         healthy = False
@@ -275,11 +275,11 @@ async def debug_database(_who: Principal = Depends(require_sysadmin)):
 
     from sqlalchemy import text
 
-    from shop.db import SessionMaker
+    from shop.db import session_scope
 
     started = time.monotonic()
     try:
-        async with SessionMaker() as session:
+        async with session_scope() as session:
             version = (await session.execute(text("SELECT version()"))).scalar_one()
             await session.execute(text("SELECT 1"))
         return {

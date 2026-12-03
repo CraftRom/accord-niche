@@ -136,6 +136,9 @@ def test_deep_health_is_503_when_a_worker_went_silent(tmp_path, monkeypatch):
 
         async def scalar(self, query):
             return 1
+
+        async def close(self):
+            pass
     monkeypatch.setattr('shop.db.SessionMaker', lambda: Session())
     client = TestClient(main.app, base_url='http://localhost')
     assert client.get('/api/health').json() == {'status': 'ok'}
