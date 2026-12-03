@@ -15,7 +15,7 @@ from shop.repo.base import Repository
 
 @asynccontextmanager
 async def open_repo() -> AsyncIterator[Repository]:
-    from shop.db import SessionMaker
+    from shop.db import SessionMaker, session_scope
     from shop.repo.sql import SqlRepository
 
     from shop.services import test_mode
@@ -23,7 +23,7 @@ async def open_repo() -> AsyncIterator[Repository]:
     # Website requests of the system administrator's test mode go to the
     # sandbox database; everything else (and every other visitor) uses the shop's.
     maker = test_mode.session_maker(sandbox) if sandbox else SessionMaker
-    async with maker() as session:
+    async with session_scope(maker) as session:
         yield SqlRepository(session)
 
 
