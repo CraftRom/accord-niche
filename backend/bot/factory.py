@@ -46,7 +46,7 @@ def build_storage():
 
 def build_dispatcher() -> Dispatcher:
     from bot.handlers import (
-        admin, cart, catalog, chat, checkout, group, profile, start,
+        admin, cart, catalog, chat, checkout, profile, start,
     )
     from bot.middlewares import (
         BlockedUserMiddleware, PrivateOnlyMiddleware,
@@ -71,7 +71,6 @@ def build_dispatcher() -> Dispatcher:
         # Ці перевірки потрібні лише для подій, які реально підуть у handler.
         observer.middleware(BlockedUserMiddleware())
 
-    dp.include_router(group.router)      # групи й канали — окремо від магазину
     dp.include_router(admin.router)      # адмінський роутер — першим
     dp.include_router(start.router)
     dp.include_router(catalog.router)

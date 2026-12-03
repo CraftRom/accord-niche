@@ -68,7 +68,7 @@ def fresh_environment() -> dict[str, str]:
         'ACCORD_GOOGLE_CLIENT_ID': '', 'ACCORD_SMS_GATEWAY_URL': '',
         'ACCORD_SMS_GATEWAY_LOGIN': '', 'ACCORD_SMS_GATEWAY_TOKEN': '',
         'ACCORD_INSTAGRAM_URL': '', 'ACCORD_TIKTOK_URL': '', 'ACCORD_PHONE': '',
-        'SALESDRIVE_ENABLED': 'false', 'AUTO_REPLIES_ENABLED': 'false',
+        'SALESDRIVE_ENABLED': 'false',
         'REFERRAL_ENABLED': 'false', 'LOG_JSON': '1',
         'ACCORD_SITE_PORT': '18081', 'ACCORD_DASHBOARD_PORT': '18082', 'ACCORD_MINIAPP_PORT': '18083',
     }
