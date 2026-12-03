@@ -86,6 +86,10 @@ async def lifespan(app: FastAPI):
     # «Unclosed client session» рівнем error — а на кожен error іде
     # сповіщення в Telegram. Через це звичайний деплой виглядав як аварія,
     # і справжні помилки губилися серед хибних тривог.
+    # Закриваємо спільні Redis-зʼєднання лімітів Mini App при shutdown.
+    from api.shop_rate_limit import close_rate_limit_connections
+    await close_rate_limit_connections()
+
     from api.routers.telegram import close_bot
 
     await close_bot()

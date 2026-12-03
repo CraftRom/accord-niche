@@ -377,7 +377,7 @@ def describe_attachment(message) -> dict | None:
                 "file_name": "Фото"}
     if getattr(message, "document", None):
         return {"file_id": message.document.file_id, "file_kind": "document",
-                "file_name": message.document.file_name or "Документ"}
+                "file_name": (message.document.file_name or "Документ")[:255]}
     if getattr(message, "video", None):
         return {"file_id": message.video.file_id, "file_kind": "video",
                 "file_name": "Відео"}
