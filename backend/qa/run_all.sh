@@ -141,6 +141,7 @@ run_node promo-form tests/promo-form.mjs dashboard
 run_node settings-model tests/settings-model.mjs dashboard
 run_node commerce tests/commerce.mjs dashboard
 run_node commerce-dom tests/commerce.dom.mjs dashboard
+run_node orders-attention tests/orders-attention.dom.mjs dashboard
 run_node catalog-import tests/catalog-import.dom.mjs dashboard
 run_node backups-ui tests/backups.dom.mjs dashboard
 run_node blog-ui tests/blog.dom.mjs dashboard
