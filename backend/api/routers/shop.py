@@ -1250,7 +1250,7 @@ def _directory_error(exc: "np.NovaPoshtaError") -> HTTPException:
 
 @router.get("/delivery/cities")
 async def delivery_cities(
-    q: str = "",
+    q: str = "", page: int = Query(1, ge=1, le=1000),
     user: User = Depends(require_webapp_user),
     repo: Repository = Depends(get_repo),
 ):
@@ -1261,33 +1261,48 @@ async def delivery_cities(
     """
     key = await _novaposhta_key(repo)
     try:
-        found = await np.search_settlements(key, q)
+        result = await np.search_settlements(key, q, page=page, return_meta=True)
     except np.NovaPoshtaError as exc:
         raise _directory_error(exc) from exc
     return {"items": [
         {"ref": s.ref, "settlement_ref": s.settlement_ref, "name": s.name,
          "area": s.area, "label": s.label, "warehouses": s.warehouses}
-        for s in found
-    ]}
+        for s in result["items"]
+    ], "page": page, "has_more": result["has_more"], "total": result["total"]}
 
 
 @router.get("/delivery/warehouses")
 async def delivery_warehouses(
     city_ref: str = "", settlement_ref: str = "", q: str = "",
+    page: int = Query(1, ge=1, le=1000),
     user: User = Depends(require_webapp_user),
     repo: Repository = Depends(get_repo),
 ):
     """Відділення й поштомати обраного населеного пункту."""
     key = await _novaposhta_key(repo)
     try:
-        found = await np.warehouses(key, city_ref, settlement_ref, q)
+        result = await np.warehouses(key, city_ref, settlement_ref, q, page=page, return_meta=True)
     except np.NovaPoshtaError as exc:
         raise _directory_error(exc) from exc
     return {"items": [
         {"ref": w.ref, "number": w.number, "label": w.label,
-         "short": w.short, "is_postomat": w.is_postomat}
-        for w in found
-    ]}
+         "short": w.short, "is_postomat": w.is_postomat, "city_ref": w.city_ref}
+        for w in result["items"]
+    ], "page": page, "has_more": result["has_more"]}
+
+
+@router.get("/delivery/streets")
+async def delivery_streets(
+    settlement_ref: str = "", q: str = "", page: int = Query(1, ge=1, le=1000),
+    user: User = Depends(require_webapp_user),
+    repo: Repository = Depends(get_repo),
+):
+    """Підказки вулиць для кур'єрської доставки. Ручний ввід лишається."""
+    key = await _novaposhta_key(repo)
+    try:
+        return await np.search_streets(key, settlement_ref, q, page=page)
+    except np.NovaPoshtaError as exc:
+        raise _directory_error(exc) from exc
 
 
 @router.get("/delivery/price")
@@ -1348,13 +1363,19 @@ async def delivery_price(
     # за порожнє місце, а покупець однаково побачить, що воно приблизне.
     if not key or not sender or not (city_ref or settlement_ref):
         return fallback
+    # getDocumentPrice приймає лише CityRef. SettlementRef (село без
+    # CityRef) перевізник гарантовано відхиляє, тож не витрачаємо на це
+    # запит до Нової пошти: щойно покупець обере відділення, вітрина
+    # пришле CityRef відділення.
+    if not city_ref:
+        return fallback
 
     try:
         sender_ref = await np.city_ref_by_name(key, sender)
         if not sender_ref:
             return fallback
         price = await np.document_price(
-            key, sender_ref, city_ref or settlement_ref,
+            key, sender_ref, city_ref,
             to_door=method == "courier" and shop.delivery_courier_enabled,
             # Оголошена вартість — сума товарів: страхування рахують від
             # неї, і знижка на неї не впливає, бо везуть саме товар.

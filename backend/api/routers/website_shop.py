@@ -768,31 +768,42 @@ async def delivery_config(repo: Repository = Depends(get_repo)):
 
 
 @router.get('/delivery/cities')
-async def delivery_cities(q: str = Query('', max_length=80), repo: Repository = Depends(get_repo)):
+async def delivery_cities(q: str = Query('', max_length=80), page: int = Query(1, ge=1, le=1000),
+                          repo: Repository = Depends(get_repo)):
+    """Той самий довідник, що й у Mini App: сторінки, однойменні села.
+
+    Збій або не підключений ключ — ``manual: True``: сайт пропонує ручне
+    введення, оформлення не блокується.
+    """
     shop = await get_shop_settings(repo)
     if not shop.novaposhta_api_key:
-        return {'items': [], 'manual': True}
+        return {'items': [], 'manual': True, 'page': page, 'has_more': False}
     try:
-        result = await np.search_settlements(shop.novaposhta_api_key, q)
+        result = await np.search_settlements(shop.novaposhta_api_key, q, page=page, return_meta=True)
     except np.NovaPoshtaError:
-        return {'items': [], 'manual': True}
-    return {'items':[{'ref':x.ref,'settlement_ref':x.settlement_ref,'label':x.label,'name':x.name}
-                     for x in result], 'manual':False}
+        return {'items': [], 'manual': True, 'page': page, 'has_more': False}
+    return {'items': [{'ref': x.ref, 'settlement_ref': x.settlement_ref, 'label': x.label,
+                       'name': x.name, 'warehouses': x.warehouses} for x in result['items']],
+            'manual': False, 'page': page, 'has_more': result['has_more']}
 
 
 @router.get('/delivery/warehouses')
-async def delivery_warehouses(city_ref: str=Query('', max_length=64),
-                              settlement_ref: str=Query('', max_length=64),
-                              q: str=Query('', max_length=80),
-                              repo: Repository=Depends(get_repo)):
+async def delivery_warehouses(city_ref: str = Query('', max_length=64),
+                              settlement_ref: str = Query('', max_length=64),
+                              q: str = Query('', max_length=80),
+                              page: int = Query(1, ge=1, le=1000),
+                              repo: Repository = Depends(get_repo)):
     shop = await get_shop_settings(repo)
     if not shop.novaposhta_api_key:
-        return {'items': [], 'manual': True}
+        return {'items': [], 'manual': True, 'page': page, 'has_more': False}
     try:
-        found = await np.warehouses(shop.novaposhta_api_key, city_ref, settlement_ref, q)
+        result = await np.warehouses(shop.novaposhta_api_key, city_ref, settlement_ref, q,
+                                     page=page, return_meta=True)
     except np.NovaPoshtaError:
-        return {'items': [], 'manual': True}
-    return {'items':[{'ref':x.ref,'label':x.label,'number':x.number} for x in found], 'manual':False}
+        return {'items': [], 'manual': True, 'page': page, 'has_more': False}
+    return {'items': [{'ref': x.ref, 'label': x.label, 'number': x.number, 'short': x.short,
+                       'is_postomat': x.is_postomat, 'city_ref': x.city_ref} for x in result['items']],
+            'manual': False, 'page': page, 'has_more': result['has_more']}
 
 
 # ---------------------------------------------------------------- «Повідомити про наявність»
