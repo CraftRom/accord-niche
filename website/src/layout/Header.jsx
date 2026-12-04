@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SiteLink } from '../router'
 import { Icon } from '../ui/Icon'
+import { UtilityBar } from './ServiceBar'
 
 export function Logo({dark = false, onClick}) {
   return <SiteLink to="/" onNavigate={() => onClick()} className={'brandmark' + (dark ? ' inverse' : '')} aria-label="ACCORD NICHE — на головну"><strong>ACCORD</strong>{' '}<span className="brandmark-bottom" data-decorative=""><i/>NICHE<i/></span></SiteLink>
@@ -17,7 +18,7 @@ export function activeNav(route) {
   return ['/sets', '/brands'].includes(path) ? path : ''
 }
 
-export function Header({go, onCart, onLogout, count, account, route}) {
+export function Header({go, onCart, onLogout, count, account, route, site}) {
   const [leaving, setLeaving] = useState(false)
   const [search, setSearch] = useState(false)
   const [query, setQuery] = useState('')
@@ -40,7 +41,7 @@ export function Header({go, onCart, onLogout, count, account, route}) {
   },[menu,search])
   const nav = [['/catalog','Каталог'],['/catalog?kind=hits','Хіти'],['/catalog?kind=new','Новинки'],['/sets','Набори'],['/brands','Бренди'],['/blog','Блог']]
   function navigate(path) {go(path); setMenu(false); setSearch(false)}
-  return <header className="header"><div className="shell header-inner"><Logo onClick={() => navigate('/')}/>
+  return <header className="header"><UtilityBar site={site}/><div className="shell header-inner"><Logo onClick={() => navigate('/')}/>
     <nav className={'header-nav' + (menu ? ' open' : '')} id="store-navigation" aria-label="Головна навігація">{nav.map(([path,label]) => <SiteLink key={path} to={path} onNavigate={navigate} current={activeNav(route) === path}>{label}</SiteLink>)}
       {account?.signed_in && onLogout && <button type="button" className="nav-logout" disabled={leaving} onClick={async () => {setMenu(false);setLeaving(true);try {await onLogout()} finally {setLeaving(false)}}}>Вийти з профілю</button>}</nav>
     <div className="header-actions"><button className={'icon-btn' + (account?.signed_in ? ' signed-in' : '')} aria-label={account?.signed_in ? 'Мій профіль' : 'Увійти в профіль'} aria-current={route.split('?')[0] === '/profile' ? 'page' : undefined} title={account?.signed_in ? 'Мій профіль' : 'Увійти'} onClick={() => navigate('/profile')}><Icon name="user"/></button>
