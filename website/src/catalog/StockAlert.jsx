@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SiteLink } from '../router'
+import { TEST_MODE_NOTE, TEST_VIEW } from '../layout/TestModeBanner'
 
 // «Повідомити про наявність»: the shop bot writes to the customer's Telegram
 // when this volume is back. Needs a profile linked to Telegram.
@@ -17,6 +18,7 @@ export function StockAlert({product, shop, go}) {
   }, [product.id, signedIn])
   const toProfile = <SiteLink to="/profile" onNavigate={go}>профілі</SiteLink>
   async function toggle() {
+    if (TEST_VIEW) { setNote(TEST_MODE_NOTE); return }
     if (!signedIn) { setNote(<>Увійдіть у {toProfile} та під’єднайте Telegram — бот напише, щойно аромат з’явиться.</>); return }
     setBusy(true); setNote(null)
     try {

@@ -11,6 +11,7 @@ import { StockAlert } from './StockAlert'
 import { Reviews } from './Reviews'
 import { SiteLink } from '../router'
 import { Icon } from '../ui/Icon'
+import { TEST_VIEW } from '../layout/TestModeBanner'
 
 export function Detail({id, go, add, shop}) {
   const request = useStoreRequest('/api/public/aromas/' + id)
@@ -32,11 +33,13 @@ export function Detail({id, go, add, shop}) {
   useEffect(() => {
     if (!group) return
     const previous = document.title
-    document.title = [group.brand, group.name].filter(Boolean).join(' ') + ' — ACCORD NICHE'
+    // A direct visit already has the full SEO title from the server (SSI):
+    // replacing it dropped «EDP, розпив 2, 5, 10 мл» and the [ТЕСТ] mark.
+    if (!previous.includes(group.name)) document.title = (TEST_VIEW ? '[ТЕСТ] ' : '') + [group.brand, group.name].filter(Boolean).join(' ') + ' — ACCORD NICHE'
     return () => { document.title = previous }
   }, [group?.id])
   const crumbs = group ? [['Головна', '/'], ['Каталог', '/catalog'], ...(group.brand ? [[group.brand, '/catalog?brand=' + encodeURIComponent(group.brand)]] : []), [group.name]] : []
-  return <main>{group ? <Breadcrumbs items={crumbs} go={go}/> : <div className="shell detail-back"><button onClick={() => go('/catalog')}>← Усі аромати</button></div>}<div className="shell"><RequestStatus request={request}/></div>
+  return <main>{group ? <Breadcrumbs items={crumbs} go={go}/> : <div className="shell detail-back"><button onClick={() => go('/catalog')}>← Усі аромати</button></div>}<div className="shell"><RequestStatus request={request} errorHeading={1}/></div>
     {group && current && <><section className="shell detail-grid"><Gallery main={current.photo_url || current.photo_endpoint || group.image} extra={group.gallery || []} item={{...current, name: group.name, brand:group.brand, image_alt: group.image_alt}}/><div className="detail-text"><p className="eyebrow">{group.brand && <SiteLink className="detail-brand" to={'/catalog?brand=' + encodeURIComponent(group.brand)} onNavigate={go} title={'Усі аромати ' + group.brand}>{group.brand}</SiteLink>}</p><h1>{group.name}</h1><p className="detail-kind">{genderName[group.gender] || 'унісекс'}</p>
       {group.bestseller_rank && group.bestseller_rank <= 8 && <p className="detail-hit">Хіт продажів · за останні 90 днів</p>}{group.description && <p className="detail-description">{group.description}</p>}<AromaDetails group={group} go={go}/>
       <div className="variant-group"><h2 id="variant-title">Оберіть об’єм</h2><div className="variant-buttons" role="group" aria-labelledby="variant-title">{group.variants.map(product => <button key={product.id} aria-pressed={current.id === product.id} className={current.id === product.id ? 'selected' : ''} onClick={() => {picked.current = product.id;setSku(product.id);go(aromaPath(group, product.id), {replace:true, scroll:false})}}><span>{product.volume_ml ? product.volume_ml + ' мл' : product.name}</span><small>{product.stock > 0 ? money(product.price) : 'Немає'}</small></button>)}</div></div>

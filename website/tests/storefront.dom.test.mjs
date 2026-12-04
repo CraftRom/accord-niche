@@ -122,7 +122,7 @@ test('a removed product does not remain buyable after a definitive not-found ref
  try{
   await waitFor(()=>button(app.document,'ДОДАТИ В КОШИК'))
   app.document.dispatchEvent(new app.window.Event('visibilitychange'))
-  await waitFor(()=>app.document.querySelector('[role="alert"] h2')?.textContent==='Товар недоступний')
+  await waitFor(()=>app.document.querySelector('[role="alert"] h1')?.textContent==='Товар недоступний')
   assert.equal(button(app.document,'ДОДАТИ В КОШИК'),undefined)
   assert.equal(app.document.querySelector('.detail-buy'),null)
  }finally{app.close()}

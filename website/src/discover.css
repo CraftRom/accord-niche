@@ -21,7 +21,7 @@
 .gender-switch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .gender-switch button{min-height:40px;padding:8px 16px;border:1px solid #D8D1C7;background:var(--surface);color:var(--text-primary);font-size:13px}
 .gender-switch button:hover{border-color:#111}.gender-switch button[aria-pressed="true"]{background:#111;border-color:#111;color:#fff;font-weight:600}
-.letter-index{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:4px;padding:12px 0;margin-bottom:12px;background:var(--surface);border-bottom:1px solid #E5E0D9}
+.letter-index{position:sticky;top:var(--test-banner-h,0px);z-index:5;display:flex;flex-wrap:wrap;gap:4px;padding:12px 0;margin-bottom:12px;background:var(--surface);border-bottom:1px solid #E5E0D9}
 .letter-index a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;font-size:14px;font-weight:500}.letter-index a:hover{background:var(--surface-warm)}
 .brand-letter{display:grid;grid-template-columns:90px minmax(0,1fr);gap:20px;padding-block:22px;border-bottom:1px solid #EEE9E2;scroll-margin-top:150px}.brand-letter:last-child{margin-bottom:120px}
 .brand-letter h2{font-size:30px;line-height:40px;letter-spacing:-.03em}
@@ -41,7 +41,12 @@
   .brand-ribbon a{flex:1 1 45%;min-height:60px;font-size:13px;letter-spacing:.1em}
   .products-grid.rail{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:68%;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-18px;padding-inline:18px;scroll-padding-inline:18px}
   .products-grid.rail::-webkit-scrollbar{display:none}.products-grid.rail>*{scroll-snap-align:start}
-  .letter-index{top:72px}.letter-index a{min-width:var(--target-min);min-height:var(--target-min)}.brand-letter{grid-template-columns:44px minmax(0,1fr);gap:12px;scroll-margin-top:140px}.brand-letter h2{font-size:24px}.brand-list{grid-template-columns:1fr 1fr;gap:0 14px}.brand-list a{min-height:var(--target-min)}
+  .letter-index{top:calc(72px + var(--test-banner-h,0px))}.letter-index a{min-width:var(--target-min);min-height:var(--target-min)}.brand-letter{grid-template-columns:44px minmax(0,1fr);gap:12px;scroll-margin-top:140px}.brand-letter h2{font-size:24px}.brand-list{grid-template-columns:1fr 1fr;gap:0 14px}.brand-list a{min-height:var(--target-min)}
   .service-inner{gap:18px;padding-block:24px}.service-item{align-items:flex-start}
 }
 @media(max-width:430px){.service-inner{grid-template-columns:1fr}.gender-switch button{flex:1 1 auto}}
+/* v1.62.1 — fixes from the live-site audit. */
+@media(min-width:751px){.detail-media{position:sticky;top:calc(24px + var(--test-banner-h,0px));align-self:start}}
+.aroma-details dd a,.detail-brand{display:inline-block;padding-block:5px}
+.test-mode-note{margin-bottom:22px}
+@media(max-width:750px){.catalog-filters>label:nth-child(2){grid-column:1/-1}}
