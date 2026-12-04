@@ -88,3 +88,29 @@ async def test_without_notes_similar_falls_back_to_brand_or_gender(client):
               {'key': 'b', 'brand': 'X', 'gender': 'female', 'stock': 1},
               {'key': 'c', 'brand': 'Y', 'gender': 'female', 'stock': 1}]
     assert [g['key'] for g in aroma_match.similar(groups[0], groups)] == ['b']
+
+
+# v1.62.1: shoppers type brands as they hear them, in Cyrillic.
+def test_search_finds_latin_names_typed_in_cyrillic():
+    from shop.services.aroma_match import search_matches, sound_key
+    catalog = [{'brand': 'Creed', 'name': 'Aventus'}, {'brand': 'Tom Ford', 'name': 'Tobacco Vanille'},
+        {'brand': 'Maison Francis Kurkdjian', 'name': 'Baccarat Rouge 540'}, {'brand': 'Parfums de Marly', 'name': 'Layton'},
+        {'brand': 'Byredo', 'name': 'Gypsy Water'}, {'brand': 'Kilian Paris', 'name': "Angels' Share"}]
+    found = lambda q: [g['name'] for g in catalog if search_matches(g, q.casefold())]
+    assert sound_key('Крід Авентус') == sound_key('Creed Aventus') == 'krid aventus'
+    assert found('крід') == ['Aventus']
+    assert found('том форд') == ['Tobacco Vanille']
+    assert found('баккара') == ['Baccarat Rouge 540']
+    assert found('лейтон') == ['Layton']
+    assert found('джипсі вотер') == ['Gypsy Water']
+    assert found('ангелс шер') == ["Angels' Share"]
+    assert found('santal') == [] and found('zzz') == []
+    # Two letters are never matched by sound or consonants: no random hits.
+    assert found('ро') == [] and found('мл') == []
+
+
+def test_character_facets_list_only_present_values_in_filter_order():
+    from shop.services.aroma_match import characters
+    groups = [{'seasons': 'winter,autumn', 'day_time': 'evening'}, {'seasons': '', 'day_time': ''}, {}]
+    assert characters(groups) == (['autumn', 'winter'], ['evening'])
+    assert characters([]) == ([], [])

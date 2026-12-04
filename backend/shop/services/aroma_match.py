@@ -47,6 +47,74 @@ def searchable(group) -> str:
     return " ".join([group.get("brand") or "", group.get("name") or "", family(group), *sorted(notes(group))]).casefold()
 
 
+# Shoppers type brands the way they hear them: «крід», «том форд», «баккара».
+# Both the query and the catalog text are reduced to one rough Latin «sound»
+# key, so Cyrillic spelling finds Latin names and simple spelling variants
+# (double letters, c/k, ee/i) do not matter. Exact search still comes first.
+_CYRILLIC = {
+    "а": "a", "б": "b", "в": "v", "г": "h", "ґ": "g", "д": "d", "е": "e", "є": "e", "ё": "e", "ж": "zh",
+    "з": "z", "и": "i", "і": "i", "ї": "i", "й": "i", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o",
+    "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh",
+    "щ": "shch", "ь": "", "ъ": "", "ы": "i", "э": "e", "ю": "iu", "я": "ia", "'": "", "’": "", "ʼ": "",
+}
+_LATIN_RULES = (
+    ("ph", "f"), ("ck", "k"), ("ch", "\x00"), ("c", "k"), ("q", "k"), ("w", "v"), ("x", "ks"), ("j", "dzh"),
+    ("ee", "i"), ("ea", "i"), ("ou", "u"), ("oo", "u"), ("y", "i"), ("g", "h"), ("\x00", "ch"),
+)
+_DOUBLE = re.compile(r"([a-z])\1+")
+_NOT_WORD = re.compile(r"[^a-z0-9]+")
+
+
+def sound_key(text: str) -> str:
+    """«Крід Авентус» and «Creed Aventus» both become «krid aventus»."""
+    value = "".join(_CYRILLIC.get(char, char) for char in (text or "").casefold())
+    for old, new in _LATIN_RULES:
+        value = value.replace(old, new)
+    value = _DOUBLE.sub(r"\1", value)
+    return " ".join(_NOT_WORD.sub(" ", value).split())
+
+
+_VOWELS = re.compile(r"[aeiou]")
+
+
+def _skeleton(word: str) -> str:
+    # Vowels and the ж/дж/г/х family are where transliterations disagree most
+    # («лейтон» / Layton, «джипсі» / Gypsy, «амуаж» / Amouage): keep the rest.
+    for old in ("dzh", "zh", "kh"):
+        word = word.replace(old, "h")
+    return _VOWELS.sub("", word)
+
+
+def search_matches(group, needle: str) -> bool:
+    """Catalog search: plain substring, then by sound, then by consonants.
+
+    The consonant pass compares word beginnings only (every query word must
+    start some word of the aroma), so short skeletons do not match at random.
+    """
+    text = searchable(group)
+    if needle in text:
+        return True
+    key = sound_key(needle)
+    if len(key) < 3:
+        return False
+    target = sound_key(text)
+    if key in target:
+        return True
+    wanted = [_skeleton(word) for word in key.split()]
+    if any(len(word) < 2 for word in wanted) or sum(map(len, wanted)) < 3:
+        return False
+    words = [_skeleton(word) for word in target.split()]
+    return all(any(word.startswith(part) for word in words) for part in wanted)
+
+
+def characters(groups) -> tuple[list[str], list[str]]:
+    """Seasons and times of day that at least one aroma has, in filter order."""
+    seasons = {item for g in groups for item in (g.get("seasons") or "").split(",") if item}
+    times = {item for g in groups for item in (g.get("day_time") or "").split(",") if item}
+    return ([s for s in ("spring", "summer", "autumn", "winter") if s in seasons],
+            [t for t in ("day", "evening") if t in times])
+
+
 def facets(groups, *, top_notes: int = 40) -> tuple[list[str], list[str]]:
     """(families, most common notes) for the catalog filters, in display form."""
     display_family: dict[str, str] = {}

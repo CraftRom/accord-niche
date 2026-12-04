@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { TEST_VIEW } from '../layout/TestModeBanner'
 import BlogContent from '../blog/BlogContent'
 import { StateBlock, errorTitle } from '../ui/states'
 import { useStoreRequest } from '../useStoreRequest'
@@ -12,7 +13,7 @@ export function LegalPage({ docKey, go }) {
   const doc = request.data
   useEffect(() => {
     const previous = document.title
-    document.title = TITLES[docKey] + ' — ACCORD NICHE'
+    document.title = (TEST_VIEW ? '[ТЕСТ] ' : '') + TITLES[docKey] + ' — ACCORD NICHE'
     return () => { document.title = previous }
   }, [docKey])
   return <main className="shell blog-page blog-article legal-page">

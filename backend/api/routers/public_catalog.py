@@ -273,6 +273,10 @@ class AromaPage(BaseModel):
     volumes: list[int]
     families: list[str] = []
     notes: list[str] = []
+    # Only the seasons / times of day some aroma actually has: a filter
+    # option that can only return an empty list is not offered (v1.62.1).
+    seasons: list[str] = []
+    day_times: list[str] = []
     updated_at: str
 
 
@@ -322,7 +326,7 @@ async def aromas(
     needle = q.strip().casefold()
     # Search also finds notes and families: «ананас», «уд», «шкіра», «фужерні».
     groups = [g for g in all_groups if
-        (not needle or needle in aroma_match.searchable(g)) and
+        (not needle or aroma_match.search_matches(g, needle)) and
         aroma_match.matches(g, note=note, family_name=family) and
         (not season or season in (g.get('seasons') or '').split(',')) and
         (not day_time or day_time in (g.get('day_time') or '').split(',')) and
@@ -349,10 +353,11 @@ async def aromas(
     groups = sorted_groups(groups, 'popular' if kind == 'hits' else sort)
     response.headers['Cache-Control'] = 'no-store'
     families, notes = aroma_match.facets(all_groups)
+    seasons, day_times = aroma_match.characters(all_groups)
     return AromaPage(items=groups[offset:offset+limit], total=len(groups), limit=limit, offset=offset,
         brands=sorted({g['brand'] for g in all_groups if g['brand']}, key=str.casefold),
         volumes=sorted({v for g in all_groups for v in g['volumes']}), families=families, notes=notes,
-        updated_at=data['updated_at'])
+        seasons=seasons, day_times=day_times, updated_at=data['updated_at'])
 
 
 class AromaDetail(BaseModel):
