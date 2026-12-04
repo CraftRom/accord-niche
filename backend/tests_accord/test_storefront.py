@@ -281,3 +281,17 @@ async def test_visible_unbranded_product_can_be_ordered_and_invalid_price_keeps_
         await repo.replace_cart(1, [(2,1)])
     rows = (await session.execute(select(m.CartItem.product_id, m.CartItem.qty))).all()
     assert rows == [(1,1)]
+
+
+@pytest.mark.asyncio
+async def test_catalog_search_by_sound_and_character_facets(client):
+    client, session, _ = client
+    session.add_all([
+        m.Product(id=1, sku='P1', brand='Creed', name='Aventus 2 мл', volume_ml=2, price=200, stock=3, seasons='spring,summer', day_time='day'),
+        m.Product(id=2, sku='P2', brand='Tom Ford', name='Tobacco Vanille 2 мл', volume_ml=2, price=250, stock=3),
+    ])
+    await session.commit()
+    data = (await client.get('/api/public/aromas?q=' + 'крід')).json()
+    assert [g['brand'] for g in data['items']] == ['Creed']
+    assert data['seasons'] == ['spring', 'summer'] and data['day_times'] == ['day']
+    assert [g['brand'] for g in (await client.get('/api/public/aromas?q=tom')).json()['items']] == ['Tom Ford']

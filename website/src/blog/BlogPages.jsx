@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react'
+import { TEST_VIEW } from '../layout/TestModeBanner'
 import {useStoreRequest} from '../useStoreRequest'
 import BlogContent from './BlogContent'
 import {StateBlock,errorTitle} from '../ui/states'
@@ -27,7 +28,7 @@ export function BlogList({route,go}) {
   const page=Math.max(1,parseInt(query.get('page') || '1',10) || 1)
   const request=useStoreRequest('/api/public/blog?q='+encodeURIComponent(query.get('q') || '')+'&limit=12&offset='+((page-1)*12))
   useEffect(()=>setSearch(query.get('q') || ''),[route])
-  useEffect(()=>{const old=document.title;document.title='Блог — ACCORD NICHE';return()=>{document.title=old}},[])
+  useEffect(()=>{const old=document.title;document.title=(TEST_VIEW?'[ТЕСТ] ':'')+'Блог — ACCORD NICHE';return()=>{document.title=old}},[])
   function navigate(nextPage=1,term=query.get('q') || '') {
     const next=new URLSearchParams()
     if(term.trim())next.set('q',term.trim())
@@ -108,7 +109,7 @@ export function BlogArticle({slug,shop,go}) {
     if(!post)return
     if(post.slug!==slug){go('/blog/'+encodeURIComponent(post.slug),{replace:true});return}
     const previous=document.title
-    document.title=post.title+' — ACCORD NICHE'
+    if(!previous.includes(post.title))document.title=(TEST_VIEW?'[ТЕСТ] ':'')+post.title+' — ACCORD NICHE'
     const meta=document.querySelector('meta[name="description"]')
     const description=meta?.getAttribute('content')
     if(meta)meta.setAttribute('content',post.excerpt || post.title)

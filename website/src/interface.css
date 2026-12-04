@@ -262,7 +262,7 @@ a.section-link,a.product-link{display:block}
    with large rows. Small print and buttons grow one step on phones only. */
 @media (max-width: 750px) {
   :root{--font-small:13px;--font-control:14px}
-  .header{position:sticky;top:0}
+  .header{position:sticky;top:var(--test-banner-h,0px)}
   .header .header-inner{min-height:72px;gap:10px}
   .header .brandmark{width:132px}
   .header .brandmark strong{font-size:22px}
