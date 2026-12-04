@@ -11,7 +11,9 @@ import {gzipSync} from 'node:zlib'
 const assets = new URL('../dist/assets/', import.meta.url)
 const files = readdirSync(assets)
 const gzip = name => gzipSync(readFileSync(new URL(name, assets))).length
-const BUDGET = {js: 125 * 1024, css: 12 * 1024}
+// v1.62.0 moves CSS to 13.5 kB on purpose: discover.css adds the quick picks,
+// house ribbon, mobile product rails, A–Z brands and service strip (~1 kB gzip).
+const BUDGET = {js: 125 * 1024, css: 13.5 * 1024}
 
 test('first view downloads one script and one stylesheet', () => {
   const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8')

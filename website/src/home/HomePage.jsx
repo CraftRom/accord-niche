@@ -5,6 +5,7 @@ import { ImageTile } from '../ui/ImageTile'
 import { RequestStatus } from '../ui/RequestStatus'
 import { useStoreRequest } from '../useStoreRequest'
 import { aromaPath } from '../catalog/aromaPath'
+import { BrandStrip, QuickPicks, useFacets } from './Discover'
 
 // W-16: one dominant action; the formats line appears only when the live
 // assortment confirms it, never as a hard-coded promise.
@@ -40,9 +41,12 @@ export function HowItWorks() {
 
 export function Home({go}) {
   const request = useStoreRequest('/api/public/storefront')
+  const facets = useFacets()
   const data = request.data
   const volumes = volumesOf(data?.selection)
+  // On a phone each product row scrolls sideways (rail), so the page shows
+  // every section within a few screens instead of one long column.
   return <main><Hero go={go} item={data?.selection?.[0]} volumes={volumes}/><div className="shell"><RequestStatus request={request} empty={data?.total === 0}/></div>
-    {data && <>{data.hits.length > 0 ? <ProductSection title="Хіти розпиву" description={'Найпопулярніші за підтвердженими продажами за ' + data.window_days + ' днів.'} items={data.hits} go={go} to="/catalog?kind=hits"/> : <ProductSection title="Оберіть свій аромат" description="Товари з актуального каталогу магазину." items={data.selection} go={go}/>}
-      {data.total > 0 && <BuyerFacts volumes={volumes} go={go}/>}<ProductSection title="Новинки" items={data.new_arrivals} go={go} to="/catalog?kind=new"/><ProductSection title="Рекомендуємо" description="Добірка магазину для знайомства з ароматами." items={data.recommended} go={go} to="/catalog?kind=recommended"/></>}<HowItWorks/></main>
+    {data && <>{data.total > 0 && <QuickPicks go={go} facets={facets}/>}{data.hits.length > 0 ? <ProductSection rail title="Хіти розпиву" description={'Найпопулярніші за підтвердженими продажами за ' + data.window_days + ' днів.'} items={data.hits} go={go} to="/catalog?kind=hits"/> : <ProductSection rail title="Оберіть свій аромат" description="Товари з актуального каталогу магазину." items={data.selection} go={go}/>}
+      {data.total > 0 && <BuyerFacts volumes={volumes} go={go}/>}<ProductSection rail title="Новинки" items={data.new_arrivals} go={go} to="/catalog?kind=new"/><BrandStrip go={go} facets={facets}/><ProductSection rail title="Рекомендуємо" description="Добірка магазину для знайомства з ароматами." items={data.recommended} go={go} to="/catalog?kind=recommended"/></>}<HowItWorks/></main>
 }

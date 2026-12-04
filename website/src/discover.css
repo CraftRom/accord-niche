@@ -1,0 +1,47 @@
+/* v1.62.0 — patterns adopted from large perfume chains, in the ACCORD palette:
+   utility line, quick picks, house ribbon, sale badge, gender switch, mobile
+   product rails, A–Z brands, service strip and product-page service lines. */
+.utility-bar{background:var(--black);color:#E9E2D8;font-size:12px;line-height:1.4}
+.utility-inner{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:34px}
+.utility-links{display:flex;gap:22px}.utility-links a{padding:8px 0;color:#F5F1EB}.utility-links a:hover{text-decoration:underline;text-underline-offset:3px}
+.utility-phone{font-weight:600;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.quick-picks{padding-top:24px}.quick-picks h2{margin-bottom:24px}
+.quick-gender{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.quick-tile{display:flex;align-items:flex-end;justify-content:space-between;min-height:132px;padding:22px 24px;background:var(--surface-warm);border:1px solid #E5E0D9;font-size:22px;letter-spacing:-.03em;transition:background-color .2s,border-color .2s}
+.quick-tile.male{background:#ECE9E4}.quick-tile.unisex{background:var(--surface-soft)}
+.quick-tile:hover{border-color:#111}.quick-tile i{font-style:normal;font-size:18px;transition:transform .2s}.quick-tile:hover i{transform:translateX(4px)}
+.quick-families{display:flex;align-items:center;gap:18px;margin-top:20px;flex-wrap:wrap}.quick-families>div{display:flex;flex-wrap:wrap;gap:8px}
+.brand-strip{padding-block:20px 40px}
+.brand-ribbon{display:flex;flex-wrap:wrap;border-top:1px solid #111;border-bottom:1px solid #E5E0D9}
+.brand-ribbon a{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:76px;padding:12px 22px;font-size:15px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center;transition:background-color .2s}
+.brand-ribbon a:hover{background:var(--surface-warm)}
+.product-badges .sale-badge{background:#8F1F1F;color:#fff;font-weight:600}
+.product-meta>strong del{margin-right:8px;font-weight:400;color:var(--text-subtle)}
+.detail-off{color:#8F1F1F;font-weight:600;text-decoration:none;display:inline-block}
+.gender-switch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.gender-switch button{min-height:40px;padding:8px 16px;border:1px solid #D8D1C7;background:var(--surface);color:var(--text-primary);font-size:13px}
+.gender-switch button:hover{border-color:#111}.gender-switch button[aria-pressed="true"]{background:#111;border-color:#111;color:#fff;font-weight:600}
+.letter-index{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:4px;padding:12px 0;margin-bottom:12px;background:var(--surface);border-bottom:1px solid #E5E0D9}
+.letter-index a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;font-size:14px;font-weight:500}.letter-index a:hover{background:var(--surface-warm)}
+.brand-letter{display:grid;grid-template-columns:90px minmax(0,1fr);gap:20px;padding-block:22px;border-bottom:1px solid #EEE9E2;scroll-margin-top:150px}.brand-letter:last-child{margin-bottom:120px}
+.brand-letter h2{font-size:30px;line-height:40px;letter-spacing:-.03em}
+.brand-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 24px}.brand-list a{display:flex;align-items:center;min-height:40px;font-size:15px}.brand-list a:hover{text-decoration:underline;text-underline-offset:4px}
+.service-strip{border-top:1px solid #E5E0D9;background:var(--surface-soft)}
+.service-inner{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:center;gap:24px;padding-block:28px}
+.service-item{display:flex;align-items:center;gap:14px;color:var(--text-accent)}.service-item p{display:grid;gap:3px}
+.service-item b{font-size:14px;font-weight:600;color:var(--text-primary)}.service-item span{font-size:12px;color:var(--text-secondary);line-height:1.45}
+.detail-brand{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;transition:text-decoration-color .2s}.detail-brand:hover{text-decoration-color:currentColor}
+.detail-service{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px}
+.detail-service li{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-secondary)}.detail-service svg{flex:none;color:var(--text-accent)}
+@media(max-width:1070px){.service-inner{grid-template-columns:repeat(2,minmax(0,1fr))}.service-inner .section-link{grid-column:1/-1}}
+@media(max-width:750px){
+  .utility-bar{display:none}
+  .quick-gender{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.quick-tile{min-height:88px;padding:14px;font-size:16px}.quick-tile i{display:none}
+  .quick-families{align-items:flex-start;flex-direction:column;gap:10px}
+  .brand-ribbon a{flex:1 1 45%;min-height:60px;font-size:13px;letter-spacing:.1em}
+  .products-grid.rail{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:68%;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-18px;padding-inline:18px;scroll-padding-inline:18px}
+  .products-grid.rail::-webkit-scrollbar{display:none}.products-grid.rail>*{scroll-snap-align:start}
+  .letter-index{top:72px}.letter-index a{min-width:var(--target-min);min-height:var(--target-min)}.brand-letter{grid-template-columns:44px minmax(0,1fr);gap:12px;scroll-margin-top:140px}.brand-letter h2{font-size:24px}.brand-list{grid-template-columns:1fr 1fr;gap:0 14px}.brand-list a{min-height:var(--target-min)}
+  .service-inner{gap:18px;padding-block:24px}.service-item{align-items:flex-start}
+}
+@media(max-width:430px){.service-inner{grid-template-columns:1fr}.gender-switch button{flex:1 1 auto}}
