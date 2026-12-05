@@ -435,6 +435,24 @@ const LEVEL = {
  * екрана про незадану змінну дізнаються тоді, коли щось перестає
  * працювати, і причину шукають у логах.
  */
+// Токен бота — змінна оточення сервера, тож редагується в «Змінних оточення».
+function BotTokenCard({ onOpen }) {
+  return (
+    <section className="card section-card bot-token-card" aria-labelledby="bot-token-title">
+      <div className="section-card-head">
+        <h2 id="bot-token-title">Токен і імʼя бота</h2>
+      </div>
+      <p className="faint section-card-description">
+        Токен від @BotFather (BOT_TOKEN) та імʼя бота (BOT_USERNAME) зберігаються як змінні
+        оточення сервера. Там нагорі картка «Підключення бота»: вставте токен, натисніть «Перевірити», збережіть і застосуйте.
+      </p>
+      {onOpen
+        ? <button type="button" className="btn primary" onClick={onOpen}>Додати або змінити токен бота →</button>
+        : <p className="faint u-m-0">Змінити токен може системний адміністратор.</p>}
+    </section>
+  )
+}
+
 function EnvironmentCard({ onManage }) {
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
@@ -923,6 +941,9 @@ export default function Settings() {
           {envPage ? <EnvironmentManager /> : (
             <>
               {!needle && current?.id === 'system' && <ModuleStatus />}
+              {!needle && current?.id === 'telegram' && (
+                <BotTokenCard onOpen={isSysadmin() ? () => setCategory('env') : null} />
+              )}
               <fieldset className="settings-form" disabled={busy}>
                 {shownGroups.map((group) => (
                   <SectionCard
