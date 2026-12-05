@@ -10,6 +10,9 @@ COMPOSE=(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE")
 STAMP="$(date +%Y%m%d-%H%M%S)"
 ROLLBACK_DIR="./data/deploy-rollback/$STAMP"
 mkdir -p "$ROLLBACK_DIR"
+# ENV, змінені з панелі (секрети): лише власник. docs/ENVIRONMENT.md
+mkdir -p ./data/logs ./data/env
+chmod 700 ./data/env
 
 fail() { echo "ПОМИЛКА: $*" >&2; exit 1; }
 
