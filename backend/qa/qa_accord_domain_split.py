@@ -55,7 +55,8 @@ def test_split_compose_never_publishes_backend_or_database():
         assert 'ports' not in compose['services'][name]
     for name in ('accord-website','accord-miniapp','accord-dashboard'):
         assert all(p.startswith('127.0.0.1:') for p in compose['services'][name]['ports'])
-    assert compose['services']['bot']['profiles'] == ['bot']
+    # The bot is always-on: without a token it waits, so no compose profile.
+    assert 'profiles' not in compose['services']['bot']
 
 def test_no_public_admin_api_in_storefront_configs():
     public=(ROOT/'deploy/nginx/accord-domain-website.conf').read_text()
