@@ -27,6 +27,10 @@ try {
     else if(path.includes('badges')) data={orders_new:0,support_unread:0}
     else if(path.includes('dictionaries')) data={statuses:[],payments:[],deliveries:[]}
     else if(path.includes('environment')) data={items:[]}
+    else if(path==='/api/settings/env') data={groups:[{id:'telegram',title:'Telegram і бот',description:''}],
+      items:[{field:'bot_token',key:'BOT_TOKEN',group:'telegram',label:'Токен бота',hint:'',type:'secret',secret:true,generate:false,locked:false,locked_reason:'',danger:'',options:null,range:null,value:null,set:false,source:'default',pending:false},
+        {field:'bot_username',key:'BOT_USERNAME',group:'telegram',label:'Імʼя бота',hint:'',type:'text',secret:false,generate:false,locked:false,locked_reason:'',danger:'',options:null,range:null,value:'',set:false,source:'default',pending:false}],
+      revision:'r1',pending:[],supervised:true,disabled:false,can_rollback:false,history:[]}
     await route.fulfill({json:pageFixture(route, data)})
   })
   await page.goto((process.env.DASHBOARD_URL || 'http://127.0.0.1:5173')+'/settings');await page.getByRole('heading',{name:'Налаштування',exact:true}).waitFor()
@@ -42,6 +46,11 @@ try {
   await page.getByRole('region',{name:'Збереження налаштувань'}).getByRole('button',{name:'Зберегти',exact:true}).click()
   await page.getByText('Усі зміни збережено',{exact:true}).waitFor()
   check(updates.length===1 && Object.keys(updates[0]).length===1 && updates[0].bonus_enabled===false, 'settings sends only the changed module switch')
+  await page.locator('.settings-nav-item',{hasText:'Telegram і бот'}).click()
+  await page.getByRole('heading',{name:'Токен і імʼя бота',exact:true}).waitFor()
+  await page.getByRole('button',{name:'Додати або змінити токен бота →',exact:true}).click()
+  await page.getByRole('heading',{name:'🤖 Підключення бота'}).waitFor()
+  check(await page.locator('.settings-nav-item.active',{hasText:'Змінні оточення'}).count()===1, 'telegram section leads to the bot token in the environment')
   await page.getByRole('searchbox',{name:'Пошук налаштувань'}).fill('телефон')
   check(await page.getByRole('heading',{name:'Реквізити продавця',exact:true}).isVisible(), 'settings search finds fields across categories')
   const match=page.locator('.settings-search-match',{hasText:'Реквізити продавця'}).first()
