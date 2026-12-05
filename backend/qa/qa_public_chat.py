@@ -4,6 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, "/tmp")
+os.environ.setdefault("NAMED_MINIAPP_URL", "https://t.me/elfarshop_bot/elfar")
 os.environ.update(BOT_TOKEN="777001:T", JWT_SECRET="t" * 32,
                   BOT_USERNAME="elfar1_bot",
                   DATABASE_URL=qa_db_url('qa_public.db'))

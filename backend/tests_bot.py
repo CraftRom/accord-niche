@@ -18,6 +18,7 @@ import sys
 from datetime import datetime, timezone
 from decimal import Decimal
 
+os.environ.setdefault("NAMED_MINIAPP_URL", "https://t.me/elfarshop_bot/elfar")
 os.environ.update({
     "BOT_TOKEN": "123456:TEST",
     "BOT_USERNAME": "test_shop_bot",

@@ -85,10 +85,15 @@ services:
   api:
     environment:
       STORE_AUDIT_ENV: ${STORE_AUDIT_ENV:-production}
+      # Під наглядом restart: always — процес може сам перезапуститися,
+      # щоб прочитати ENV, змінені з панелі.
+      ELFAR_SUPERVISED: "1"
     volumes:
       - ./data/logs:/data/logs
       - ./data/media:/data/media
       - ./data/backups:/data/backups
+      # ENV із панелі: пише лише API, решта процесів читає (shop/env_store.py)
+      - ./data/env:/data/env
     build: *backend-build
     restart: always
     command: >
@@ -122,10 +127,15 @@ services:
   bot:
     volumes:
       - ./data/logs:/data/logs
+      - ./data/env:/data/env:ro
     build: *backend-build
     restart: always
     command: python -m bot
     env_file: ../.env
+    environment:
+      # Під наглядом restart: always — процес може сам перезапуститися,
+      # щоб прочитати ENV, змінені з панелі.
+      ELFAR_SUPERVISED: "1"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -153,6 +163,10 @@ services:
     command: python -m scheduler
     restart: always
     env_file: ../.env
+    environment:
+      # Під наглядом restart: always — процес може сам перезапуститися,
+      # щоб прочитати ENV, змінені з панелі.
+      ELFAR_SUPERVISED: "1"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -161,6 +175,7 @@ services:
     volumes:
       - ./data/logs:/data/logs
       - ./data/backups:/data/backups
+      - ./data/env:/data/env:ro
     deploy:
       resources:
         limits: {memory: 512M}

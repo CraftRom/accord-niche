@@ -23,14 +23,103 @@ from bot.polling_log import install as install_polling_log  # noqa: E402
 install_polling_log()
 
 
+WAIT_CHECK_SECONDS = 15
+RETRY_FIRST, RETRY_MAX = 15.0, 300.0
+
+
+def _stop_event() -> asyncio.Event:
+    """SIGTERM/SIGINT → подія: очікування завершується чисто, з кодом 0."""
+    import signal
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            loop.add_signal_handler(sig, stop.set)
+        except (NotImplementedError, RuntimeError):
+            pass
+    return stop
+
+
+async def wait_for_token(reason: str) -> None:
+    """Без робочого токена бот не падає в циклі перезапусків, а чекає.
+
+    Раніше порожній чи відкликаний BOT_TOKEN валив процес, Docker піднімав
+    його знову, і так кожні кілька секунд — з помилкою в журналі й
+    сповіщенням щоразу. Тепер процес спокійно чекає: щойно в панелі
+    збережуть токен і натиснуть «Застосувати зараз», запит на перезапуск
+    завершує очікування, і Docker запускає бота вже з новим токеном.
+    """
+    from shop.worker_health import restart_if_requested
+    log.warning("Бот не запущено: %s. Задайте BOT_TOKEN у панелі (Налаштування → "
+                "Змінні оточення → Підключення бота) і натисніть «Застосувати зараз»",
+                reason, extra={"event": "bot.waiting_token", "reason": reason})
+    stop = _stop_event()
+    while not stop.is_set():
+        try:
+            restart_if_requested("bot")
+        except Exception:
+            pass
+        try:
+            await asyncio.wait_for(stop.wait(), WAIT_CHECK_SECONDS)
+        except asyncio.TimeoutError:
+            pass
+
+
+def retry_delay(attempt: int) -> float:
+    """15 с, 30 с, 60 с … до 5 хв: короткий збій мережі не вимикає бота надовго."""
+    return min(RETRY_MAX, RETRY_FIRST * (2 ** max(0, attempt)))
+
+
+async def connect(bot):
+    """getMe з повторами на мережевих збоях. None — токен не приймається."""
+    from aiogram.exceptions import (
+        TelegramNetworkError, TelegramNotFound, TelegramServerError, TelegramUnauthorizedError,
+    )
+    from shop.worker_health import restart_if_requested
+    attempt = 0
+    stop = None
+    while True:
+        try:
+            return await bot.get_me()
+        except (TelegramUnauthorizedError, TelegramNotFound):
+            return None
+        except (TelegramNetworkError, TelegramServerError, OSError, asyncio.TimeoutError) as exc:
+            delay = retry_delay(attempt)
+            attempt += 1
+            log.warning("Telegram недоступний на старті (%s), повтор через %d с",
+                        type(exc).__name__, delay,
+                        extra={"event": "bot.start.retry", "attempt": attempt, "delay": delay})
+            stop = stop or _stop_event()
+            try:
+                restart_if_requested("bot")
+            except Exception:
+                pass
+            try:
+                await asyncio.wait_for(stop.wait(), delay)
+            except asyncio.TimeoutError:
+                continue
+            raise SystemExit(0)
+
+
 async def main() -> None:
     log.info("Бот %s запускається", BOT_VERSION,
              extra={"event": "bot.start", "version": BOT_VERSION})
+    if not (settings.bot_token or "").strip():
+        await wait_for_token("BOT_TOKEN не задано")
+        return
+    try:
+        bot = build_bot()
+    except Exception:
+        # aiogram перевіряє формат токена ще в конструкторі
+        await wait_for_token("BOT_TOKEN має неправильний формат")
+        return
     await init_db()
 
-    bot = build_bot()
     try:
-        me = await bot.get_me()
+        me = await connect(bot)
+        if me is None:
+            await wait_for_token("Telegram не прийняв BOT_TOKEN (відкликано або помилка)")
+            return
         await bot.set_my_commands([
             BotCommand(command="shop", description="Відкрити магазин"),
             BotCommand(command="orders", description="Мої замовлення"),

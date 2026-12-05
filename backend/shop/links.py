@@ -9,14 +9,42 @@ from __future__ import annotations
 
 from urllib.parse import quote, urlsplit, urlunsplit
 import os
+import re
 
 from shop.services.shop_settings import current
 
 
-# Канонічний Named Mini App магазину. Його коротка назва керується BotFather,
-# а не нашим сайтом, тому URL фіксуємо явно: кнопки не повинні залежати від
-# випадково застарілого PUBLIC_URL або значення в БД.
-NAMED_MINIAPP_URL = os.getenv("NAMED_MINIAPP_URL", "https://t.me/elfarshop_bot/elfar")
+# Запасне посилання на Named Mini App, якщо його задали в оточенні. Раніше тут
+# стояло значення за замовчуванням із Mini App ELFAR, і бот ACCORD без
+# NAMED_MINIAPP_URL відкривав кнопкою «Відкрити магазин» чужий магазин.
+# Тепер посилання збирається з налаштувань магазину (див. miniapp_url()).
+NAMED_MINIAPP_URL = os.getenv("NAMED_MINIAPP_URL", "")
+_TME_APP = re.compile(r"^https://t\.me/[A-Za-z0-9_]{3,64}/[A-Za-z0-9_]{1,64}$")
+_NAME = re.compile(r"^[A-Za-z0-9_]{1,64}$")
+
+
+def miniapp_url() -> str:
+    """Канонічне посилання на Mini App цього магазину.
+
+    1. «Посилання на Mini App» з панелі (або ACCORD_MINIAPP_URL);
+    2. NAMED_MINIAPP_URL з оточення;
+    3. https://t.me/<бот>/<коротка назва Mini App> з налаштувань бота;
+    4. https://t.me/<бот> — бот відкриє магазин кнопкою меню;
+    5. адреса вітрини, якщо бота ще не підключено.
+    """
+    shop = current()
+    for candidate in (shop.site("miniapp_url"), os.getenv("NAMED_MINIAPP_URL", "")):
+        candidate = (candidate or "").strip().rstrip("/")
+        if _TME_APP.match(candidate):
+            return candidate
+    bot = bot_name()
+    short = (getattr(shop, "miniapp_short_name", "") or "").strip().strip("/")
+    if bot and _NAME.match(bot):
+        if short and _NAME.match(short):
+            return f"https://t.me/{bot}/{short}"
+        return f"https://t.me/{bot}"
+    from shop.telegram_menu import storefront_url
+    return storefront_url(shop.public_url or "")
 
 
 def canonical_button_url(url: str) -> str:
@@ -42,10 +70,17 @@ def app_link(start_param: str | None = None) -> str:
     доступний як ``initDataUnsafe.start_param``. Так реферальні посилання та
     кнопки чату відкривають саме Mini App, не втрачаючи авторизацію Telegram.
     """
+    base = miniapp_url()
     if not start_param:
-        return NAMED_MINIAPP_URL
+        return base
     payload = quote(str(start_param).strip(), safe="-_")
-    return f"{NAMED_MINIAPP_URL}?startapp={payload}" if payload else NAMED_MINIAPP_URL
+    if not payload:
+        return base
+    # Без короткої назви Mini App параметр передається як /start-параметр бота
+    key = "startapp" if _TME_APP.match(base) else "start"
+    if not base.startswith("https://t.me/"):
+        return base
+    return f"{base}?{key}={payload}"
 
 
 def chat_link(start_param: str | None = None) -> str:

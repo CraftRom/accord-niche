@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 
+os.environ.setdefault("NAMED_MINIAPP_URL", "https://t.me/elfarshop_bot/elfar")
 os.environ.update(
     BOT_TOKEN="777001:TESTTOKEN",
     JWT_SECRET="t" * 32,
