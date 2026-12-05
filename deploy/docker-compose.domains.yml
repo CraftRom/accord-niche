@@ -26,9 +26,12 @@ services:
   data-init:
     image: alpine:3.22
     restart: "no"
-    command: ["sh", "-ec", "mkdir -p /data/logs /data/media /data/backups && chown -R 1000:1000 /data"]
+    # /data/env — окремий том із секретами, зміненими в панелі
+    # (docs/ENVIRONMENT.md): каталог 700, файли 600, власник — застосунок.
+    command: ["sh", "-ec", "mkdir -p /data/logs /data/media /data/backups /data/env && chown -R 1000:1000 /data && chmod 700 /data/env && find /data/env -type f -exec chmod 600 {} +"]
     volumes:
       - appdata:/data
+      - envdata:/data/env
     logging: *logging
 
   db:
@@ -75,6 +78,9 @@ services:
   api:
     environment:
       STORE_AUDIT_ENV: ${STORE_AUDIT_ENV:-production}
+      # Під наглядом restart: unless-stopped — процес може сам перезапуститися,
+      # щоб прочитати ENV, змінені з панелі.
+      ELFAR_SUPERVISED: "1"
     build: *backend-build
     <<: *backend-env
     restart: unless-stopped
@@ -83,6 +89,8 @@ services:
       --workers 1 --no-server-header --no-access-log --no-proxy-headers
     volumes:
       - appdata:/data
+      # ENV із панелі: пише лише API (shop/env_store.py)
+      - envdata:/data/env
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -105,8 +113,13 @@ services:
     <<: *backend-env
     restart: unless-stopped
     command: python -m maintenance
+    environment:
+      # Під наглядом restart: unless-stopped — процес може сам перезапуститися,
+      # щоб прочитати ENV, змінені з панелі.
+      ELFAR_SUPERVISED: "1"
     volumes:
       - appdata:/data
+      - envdata:/data/env:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -193,11 +206,16 @@ services:
     <<: *backend-env
     restart: unless-stopped
     command: python -m bot
+    environment:
+      # Під наглядом restart: unless-stopped — процес може сам перезапуститися,
+      # щоб прочитати ENV, змінені з панелі.
+      ELFAR_SUPERVISED: "1"
     depends_on:
       api:
         condition: service_healthy
     volumes:
       - appdata:/data
+      - envdata:/data/env:ro
     logging: *logging
 
   scheduler:
@@ -206,14 +224,20 @@ services:
     <<: *backend-env
     restart: unless-stopped
     command: python -m scheduler
+    environment:
+      # Під наглядом restart: unless-stopped — процес може сам перезапуститися,
+      # щоб прочитати ENV, змінені з панелі.
+      ELFAR_SUPERVISED: "1"
     depends_on:
       api:
         condition: service_healthy
     volumes:
       - appdata:/data
+      - envdata:/data/env:ro
     logging: *logging
 
 volumes:
   pgdata:
   redisdata:
   appdata:
+  envdata:
