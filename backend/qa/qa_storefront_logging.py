@@ -30,8 +30,8 @@ checks = {
     "telemetry schema forbids extras": 'ConfigDict(extra="forbid")' in shop,
     "api request log keeps telemetry quiet": '"/api/shop/client-log"' in (ROOT / "api/request_log.py").read_text(),
     "polling refreshes telegram menu url": 'sync_menu' in bot_main and 'canonical_public_url' in menu,
-    # The named app is configurable per deployment; the default stays canonical.
-    "public links use canonical named app url": 'NAMED_MINIAPP_URL = os.getenv("NAMED_MINIAPP_URL", "https://t.me/' in links and '?startapp=' in links,
+    # The named app comes from this store's settings; no other store's app as a default.
+    "public links use canonical named app url": 'def miniapp_url' in links and 'startapp' in links and 'elfarshop_bot' not in links,
     "deploy renderer canonicalizes stale www": 'domain_config.py' in render and "primary = 'elfar.pp.ua'" in domains,
     "miniapp self-heals stale www before React": 'legacyHostRedirectUrl' in mini_main and 'window.location.replace' in mini_main,
     "miniapp accepts launch data from query": 'fromSearch()' in mini_tg and 'window.location.search' in mini_tg,

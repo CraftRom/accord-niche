@@ -110,7 +110,7 @@ Cookies сесій панелі та магазину окремі, HttpOnly/Sec
 - Google: задайте `ACCORD_GOOGLE_CLIENT_ID`; дозволений JavaScript origin — `https://accordniche.pp.ua`.
 - Telegram: використовуйте власні `BOT_TOKEN`/`BOT_USERNAME`, Web App URL — `https://shop.accordniche.pp.ua/`. `ACCORD_MINIAPP_URL` має бути справжнім `https://t.me/<bot>/<app>`.
 - `PUBLIC_URL` — Telegram/webhook origin, тому вказує на `shop`, а не на корінь магазину. Якщо адреса вже збережена в налаштуваннях БД через панель, оновіть її там також.
-- Бот: `bash deploy/domains.sh --profile bot up -d --build`.
+- Бот запускається разом з рештою сервісів. Без `BOT_TOKEN` він чекає токен: задайте його в панелі (Налаштування → Змінні оточення → «Підключення бота») і натисніть «Застосувати зараз».
 - Планувальник і налаштовані резервні копії: `bash deploy/domains.sh --profile workers up -d --build`.
 
 ## Перевірка після запуску
