@@ -26,6 +26,10 @@ GROUPS = [
      "description": "Значення за замовчуванням. Те саме в розділах налаштувань має пріоритет."},
     {"id": "integrations", "title": "Інтеграції",
      "description": "Нова пошта й SalesDrive: ключі доступу й параметри синхронізації."},
+    {"id": "payments", "title": "Оплата карткою онлайн",
+     "description": "LiqPay, WayForPay або plata by mono. Провайдер вмикається, коли задано його ключі."},
+    {"id": "site", "title": "Сайт, Google, SMS і Android",
+     "description": "Значення за замовчуванням для сайту. Те саме в налаштуваннях «Сайт» має пріоритет."},
     {"id": "automation", "title": "Розсилки, бекапи й журнали",
      "description": "Фонові процеси: темп розсилок, тихі години, резервні копії, рівень журналу."},
     {"id": "infra", "title": "База даних та інфраструктура",
@@ -180,13 +184,88 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _BOT_TOKEN = re.compile(r"^\d{5,}:[A-Za-z0-9_-]{30,}$")
 
 
+# --------------------------------------------------------------- поза Settings
+# Змінні, які код читає з оточення напряму (os.getenv), а не через Settings.
+# Панель зберігає їх у тому самому файлі, а shop/__init__.py застосовує до
+# os.environ ще до імпорту решти коду — тож вони діють так само, як із .env.
+# type: text | secret | int | float | flag01 (код чекає саме «1» / «0»).
+EXTRA: dict[str, dict] = {
+    "payment_provider": {"group": "payments", "type": "text", "label": "Провайдер онлайн-оплати",
+                         "options": ["", "liqpay", "wayforpay", "monobank"],
+                         "hint": "Порожньо — онлайн-оплату вимкнено"},
+    "liqpay_public_key": {"group": "payments", "type": "text", "label": "LiqPay: public key"},
+    "liqpay_private_key": {"group": "payments", "type": "secret", "label": "LiqPay: private key"},
+    "liqpay_sandbox": {"group": "payments", "type": "flag01", "label": "LiqPay: тестовий режим (sandbox)"},
+    "wayforpay_merchant_account": {"group": "payments", "type": "text", "label": "WayForPay: merchant account"},
+    "wayforpay_secret_key": {"group": "payments", "type": "secret", "label": "WayForPay: secret key"},
+    "wayforpay_merchant_domain": {"group": "payments", "type": "text", "label": "WayForPay: домен магазину",
+                                  "hint": "Без https://, напр. accordniche.pp.ua"},
+    "monobank_token": {"group": "payments", "type": "secret", "label": "plata by mono: токен"},
+    "accord_google_client_id": {"group": "site", "type": "text", "label": "Google Client ID (вхід на сайті)"},
+    "accord_google_site_verification": {"group": "site", "type": "text", "label": "Код Google Search Console"},
+    "accord_sms_gateway_url": {"group": "site", "type": "text", "label": "SMS-шлюз: адреса",
+                               "hint": "https://… адреса SMS Gateway for Android"},
+    "accord_sms_gateway_login": {"group": "site", "type": "text", "label": "SMS-шлюз: логін"},
+    "accord_sms_gateway_token": {"group": "site", "type": "secret", "label": "SMS-шлюз: пароль"},
+    "accord_instagram_url": {"group": "site", "type": "text", "label": "Instagram"},
+    "accord_tiktok_url": {"group": "site", "type": "text", "label": "TikTok"},
+    "accord_miniapp_url": {"group": "telegram", "type": "text", "label": "Посилання на Mini App (t.me)",
+                           "hint": "https://t.me/<бот>/<коротка назва>. Порожньо — збирається з імені бота й назви Mini App"},
+    "named_miniapp_url": {"group": "telegram", "type": "text", "label": "Запасне посилання на Mini App (t.me)"},
+    "accord_phone": {"group": "site", "type": "text", "label": "Телефон магазину (запасний)"},
+    "accord_indexnow_key": {"group": "site", "type": "text", "label": "Ключ IndexNow",
+                            "hint": "8–128 символів: латиниця, цифри, дефіс"},
+    "accord_android_package": {"group": "site", "type": "text", "label": "Android: назва пакета"},
+    "accord_android_cert_sha256": {"group": "site", "type": "text", "label": "Android: SHA-256 сертифіката",
+                                   "hint": "AA:BB:… або 64 hex; кілька — через кому"},
+    "accord_google_android_client_ids": {"group": "site", "type": "text", "label": "Android: Google client ID",
+                                         "hint": "Через кому"},
+    "login_max_attempts": {"group": "access", "type": "int", "label": "Невдалих входів до блокування",
+                           "range": (3, 100)},
+    "login_lock_minutes": {"group": "access", "type": "int", "label": "Блокування входу, хв", "range": (1, 1440)},
+    "log_max_mb": {"group": "automation", "type": "float", "label": "Розмір файла журналу, МБ", "range": (1, 500)},
+    "log_backups": {"group": "automation", "type": "int", "label": "Скільки старих файлів журналу тримати",
+                    "range": (0, 50)},
+    "alerts": {"group": "automation", "type": "flag01", "label": "Сповіщення про помилки в Telegram"},
+}
+
+_EXTRA_PATTERNS = {
+    "accord_miniapp_url": re.compile(r"https://t\.me/[A-Za-z0-9_]{3,64}/[A-Za-z0-9_]{1,64}"),
+    "named_miniapp_url": re.compile(r"https://t\.me/[A-Za-z0-9_]{3,64}/[A-Za-z0-9_]{1,64}"),
+    "accord_sms_gateway_url": re.compile(r"https://[^\s]+"),
+    "accord_instagram_url": re.compile(r"https://[^\s]+"),
+    "accord_tiktok_url": re.compile(r"https://[^\s]+"),
+    "wayforpay_merchant_domain": re.compile(r"[a-z0-9.-]+\.[a-z]{2,}"),
+    "accord_indexnow_key": re.compile(r"[A-Za-z0-9-]{8,128}"),
+    "accord_android_package": re.compile(r"[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+"),
+    "accord_google_client_id": re.compile(r"[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com"),
+}
+
+SECRETS = SECRETS | {name for name, meta in EXTRA.items() if meta["type"] == "secret"}
+
+
+def known(name: str) -> bool:
+    """Ключ, який панель може зберегти й застосувати до оточення."""
+    return name in GROUP_OF or name in EXTRA
+
+
+def fields_of(settings_cls) -> dict:
+    """Усі ключі, якими керує панель: поля Settings + EXTRA."""
+    return {**{name: field for name, field in settings_cls.model_fields.items()}, **{name: None for name in EXTRA}}
+
+
 class EnvValueError(ValueError):
     def __init__(self, key: str, message: str):
         super().__init__(f"{key.upper()}: {message}")
         self.key = key
 
 
-def kind(field) -> str:
+def kind(field, name: str = "") -> str:
+    if name in EXTRA:
+        t = EXTRA[name]["type"]
+        return "text" if t == "secret" else t
+    if field is None:
+        return "text"
     annotation = field.annotation
     if annotation is bool:
         return "bool"
@@ -210,6 +289,16 @@ def describe(settings_cls) -> list[dict]:
             "locked_reason": LOCKED.get(name, ""), "danger": DANGER.get(name, ""),
             "options": ENUMS.get(name), "range": RANGES.get(name),
         })
+    for name, meta in EXTRA.items():
+        secret = name in SECRETS
+        t = kind(None, name)
+        items.append({
+            "field": name, "key": name.upper(), "group": meta["group"],
+            "label": meta["label"], "hint": meta.get("hint", ""),
+            "type": "secret" if secret else ("bool" if t == "flag01" else t), "secret": secret,
+            "generate": False, "locked": False, "locked_reason": "", "danger": meta.get("danger", ""),
+            "options": meta.get("options"), "range": meta.get("range"), "extra": True,
+        })
     return items
 
 
@@ -217,7 +306,7 @@ def generate(name: str) -> str:
     return secrets.token_urlsafe(GENERATE[name])
 
 
-def normalize(name: str, value: Any, field) -> str:
+def normalize(name: str, value: Any, field=None) -> str:
     """Перевіряє одне значення й повертає рядок для запису. Помилка — EnvValueError."""
     if name in LOCKED:
         raise EnvValueError(name, "змінюється лише на сервері")
@@ -233,8 +322,13 @@ def normalize(name: str, value: Any, field) -> str:
     if _CONTROL.search(text):
         raise EnvValueError(name, "містить керівні символи або перенос рядка")
 
-    t = kind(field)
-    if t == "bool":
+    t = kind(field, name)
+    if t == "flag01":
+        lowered = text.lower()
+        if lowered not in {"true", "false", "1", "0", "yes", "no", "on", "off"}:
+            raise EnvValueError(name, "очікується так/ні")
+        text = "1" if lowered in {"true", "1", "yes", "on"} else "0"
+    elif t == "bool":
         lowered = text.lower()
         if lowered not in {"true", "false", "1", "0", "yes", "no", "on", "off"}:
             raise EnvValueError(name, "очікується так/ні")
@@ -244,8 +338,9 @@ def normalize(name: str, value: Any, field) -> str:
             number = int(text) if t == "int" else float(text.replace(",", "."))
         except ValueError:
             raise EnvValueError(name, "очікується число") from None
-        if name in RANGES:
-            low, high = RANGES[name]
+        bounds = RANGES.get(name) or EXTRA.get(name, {}).get("range")
+        if bounds:
+            low, high = bounds
             if not low <= number <= high:
                 raise EnvValueError(name, f"має бути від {low} до {high}")
         text = str(number)
@@ -255,6 +350,15 @@ def normalize(name: str, value: Any, field) -> str:
 
 def _specific(name: str, text: str) -> None:
     from shop.production_security import unsafe_secrets
+    options = ENUMS.get(name) or EXTRA.get(name, {}).get("options")
+    if options and text not in options:
+        raise EnvValueError(name, "допустимі значення: " + ", ".join(o or "(порожньо)" for o in options))
+    if name in _EXTRA_PATTERNS and text and not _EXTRA_PATTERNS[name].fullmatch(text):
+        raise EnvValueError(name, "некоректний формат")
+    if name == "accord_android_cert_sha256" and text:
+        from shop.android_config import normalize_fingerprint
+        if not all(normalize_fingerprint(part.strip()) for part in text.split(",") if part.strip()):
+            raise EnvValueError(name, "очікується SHA-256: 32 пари hex через двокрапку або 64 hex")
     if name == "bot_token" and text and not _BOT_TOKEN.match(text):
         raise EnvValueError(name, "не схоже на токен із @BotFather")
     if name == "jwt_secret" and "JWT_SECRET" in unsafe_secrets(text, "placeholder-ok"):
@@ -290,15 +394,37 @@ def _specific(name: str, text: str) -> None:
 
 
 def check_whole(settings_cls, values: dict[str, str]) -> None:
-    """Збирає конфіг із новими значеннями й проганяє ті самі перевірки, що й старт."""
+    """Збирає конфіг із новими значеннями й проганяє ті самі перевірки, що й старт.
+
+    Будується без файла панелі (``isolated``) і з початковими значеннями
+    оточення: інакше прибрана з панелі змінна перевірялась би зі старим
+    значенням панелі, яке процес уже записав в os.environ.
+    """
     from pydantic import ValidationError
+    from shop import env_store
+    fields = settings_cls.model_fields
+    init: dict[str, Any] = {}
+    for name in env_store.exported():
+        if name in fields and name not in values:
+            original = env_store.baseline(name)
+            init[name] = original if original is not None else fields[name].get_default(call_default_factory=True)
+    init.update({k: v for k, v in values.items() if k in fields})
     try:
-        candidate = settings_cls(**values)
+        with env_store.isolated():
+            candidate = settings_cls(**init)
         candidate.cors_list  # noqa: B018 — властивість перевіряє формат
         candidate.validate_production_security()
     except ValidationError as exc:
-        fields = sorted({str(err["loc"][0]).upper() for err in exc.errors() if err.get("loc")})
-        raise EnvValueError(fields[0].lower() if fields else "config",
+        fields_bad = sorted({str(err["loc"][0]).upper() for err in exc.errors() if err.get("loc")})
+        raise EnvValueError(fields_bad[0].lower() if fields_bad else "config",
                             "некоректне значення") from None
     except (ValueError, RuntimeError) as exc:
         raise EnvValueError("config", str(exc)) from None
+    provider = values.get("payment_provider", env_store.baseline("payment_provider") or "")
+    if provider:
+        need = {"liqpay": ("liqpay_public_key", "liqpay_private_key"),
+                "wayforpay": ("wayforpay_merchant_account", "wayforpay_secret_key"),
+                "monobank": ("monobank_token",)}.get(provider, ())
+        missing = [n.upper() for n in need if not (values.get(n) or env_store.baseline(n) or "").strip()]
+        if missing:
+            raise EnvValueError("payment_provider", "для цього провайдера задайте: " + ", ".join(missing))

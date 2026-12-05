@@ -35,6 +35,59 @@
 зі змінною `ELFAR_SUPERVISED=1` (назва спільна з базовим кодом, як і `ELFAR_DATA_ROOT`). У compose
 вона задана для api, bot, scheduler і maintenance. Docker-сокета в API немає й не буде.
 
+## Усі змінні — з панелі
+
+Панель керує не лише полями конфігу (`shop/config.py`), а й змінними, які код читає з оточення
+напряму (`shop/env_catalog.py`, `EXTRA`):
+
+- онлайн-оплата: `PAYMENT_PROVIDER`, ключі LiqPay, WayForPay, plata by mono;
+- сайт: `ACCORD_GOOGLE_*`, SMS-шлюз `ACCORD_SMS_GATEWAY_*`, соцмережі, телефон, IndexNow, Android;
+- Mini App: `ACCORD_MINIAPP_URL`, `NAMED_MINIAPP_URL`;
+- вхід: `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES`;
+- журнали: `LOG_MAX_MB`, `LOG_BACKUPS`, `ALERTS`.
+
+Під час старту кожного процесу `shop/__init__.py` записує значення панелі в `os.environ`, раніше за
+будь-який інший модуль. Тому вони діють для всього коду так само, як рядок у `.env`:
+
+- маскування секретів у журналі (токен бота, заданий у панелі, не потрапить у лог);
+- `LOG_LEVEL`;
+- оплати.
+
+Записуються лише ключі з каталогу. Підкинутий у файл `PATH` чи `LD_PRELOAD` ігнорується. Тест
+`test_env_coverage.py` перевіряє, що кожну змінну, яку читає код, панель знає або вона явно позначена
+як «лише сервер» (шляхи, `ELFAR_SUPERVISED`, `ENV_OVERRIDES_DISABLED`).
+
+**Змінна перекрита налаштуваннями магазину.** Частина змінних (назва магазину, Нова пошта,
+SalesDrive, розсилки, імʼя бота) — лише значення за замовчуванням для сторінки «Налаштування». Якщо
+поле там збережене, діє воно. Панель ENV позначає такі змінні як «діє значення з «Налаштувань»».
+
+## Підключення бота
+
+Налаштування → Змінні оточення → **Підключення бота**:
+
+1. Створіть бота в @BotFather і скопіюйте токен.
+2. `BOT_TOKEN` → «Замінити» → вставте токен.
+3. Натисніть «Перевірити новий токен». Сервер питає Telegram (`getMe`) і показує імʼя бота; кнопка
+   «Підставити BOT_USERNAME» заповнить імʼя. Нічого не зберігається.
+4. «Перевірити й зберегти…» → пароль → «Застосувати зараз».
+
+Контейнер бота працює завжди. Без токена (або з відкликаним) він не падає в циклі перезапусків, а
+чекає. Після «Застосувати зараз» він перезапускається й підключається сам. Якщо Telegram недоступний
+на старті, бот повторює спробу через 15 с, далі інтервал подвоюється до 5 хв.
+
+Посилання «Відкрити магазин» у боті береться з налаштувань цього магазину:
+
+1. «Посилання на Mini App» / `ACCORD_MINIAPP_URL`;
+2. `NAMED_MINIAPP_URL`;
+3. `https://t.me/<бот>/<коротка назва Mini App>`;
+4. `https://t.me/<бот>`.
+
+Посилання на Mini App іншого магазину за замовчуванням більше немає.
+
+Перевірка токена доступна лише системному адміністратору: до 10 перевірок на хвилину, без
+перенаправлень, токен перевіряється за форматом ще до запиту. У журнал безпеки пишеться лише
+`@імʼя` бота.
+
 ## Захист
 
 - Лише роль «системний адміністратор». Адміністратор магазину й менеджер отримують 403 навіть із
@@ -82,9 +135,9 @@ bash deploy/domains.sh --docker-edge up -d
 bash deploy/domains.sh run --rm --no-deps --entrypoint sh api -c 'ls /data/env/history/'
 bash deploy/domains.sh run --rm --no-deps --entrypoint sh api \
   -c 'cp /data/env/history/<остання>.json /data/env/overrides.json'
-bash deploy/domains.sh --docker-edge restart api maintenance
-# бот і планувальник, якщо їхні профілі ввімкнені:
-bash deploy/domains.sh --docker-edge --profile bot --profile workers restart bot scheduler
+bash deploy/domains.sh --docker-edge restart api maintenance bot
+# планувальник, якщо профіль workers увімкнено:
+bash deploy/domains.sh --docker-edge --profile workers restart scheduler
 ```
 
 Стара схема (`docker-compose.prod.yml`):

@@ -74,7 +74,9 @@ async def test_only_sysadmin_sees_env(http):
     data = await state(http)
     items = {i['key']: i for i in data['items']}
     # Кожна змінна конфігу є в панелі
-    assert set(items) == {name.upper() for name in Settings.model_fields}
+    # … і кожна змінна, яку код читає напряму з оточення (оплати, Android, SMS)
+    from shop import env_catalog
+    assert set(items) == {name.upper() for name in Settings.model_fields} | {n.upper() for n in env_catalog.EXTRA}
     assert {g['id'] for g in data['groups']} >= {i['group'] for i in items.values()}
     # Секрети не повертаються — лише «задано»
     assert items['BOT_TOKEN']['value'] is None and items['BOT_TOKEN']['set'] is True
@@ -176,3 +178,41 @@ def test_restart_request_is_seen_by_workers(tmp_path, monkeypatch):
     monkeypatch.setenv('ELFAR_SUPERVISED', '1')
     assert worker_health.restart_if_requested('bot') is True
     assert worker_health.restart_if_requested('bot') is False and len(killed) == 1
+
+
+@pytest.mark.asyncio
+async def test_extra_variables_payments_and_bot_check(http, monkeypatch):
+    """Змінні поза Settings (оплати, Android, журнал) — так само з панелі."""
+    for key in ('PAYMENT_PROVIDER', 'LIQPAY_PUBLIC_KEY', 'LIQPAY_PRIVATE_KEY', 'LIQPAY_SANDBOX', 'ALERTS'):
+        monkeypatch.delenv(key, raising=False)
+    revision = (await state(http))['revision']
+    put = lambda body: http.put('/api/settings/env', headers=root(), json={'password': PASSWORD, 'revision': revision, **body})
+    # Провайдер без ключів не зберігається
+    assert (await put({'set': {'payment_provider': 'liqpay'}})).status_code == 422
+    response = await put({'set': {'payment_provider': 'liqpay', 'liqpay_public_key': 'pub-key',
+                                  'liqpay_private_key': 'priv-secret-key', 'liqpay_sandbox': True}})
+    assert response.status_code == 200, response.text
+    items = {i['key']: i for i in response.json()['items']}
+    assert items['LIQPAY_PRIVATE_KEY']['secret'] and items['LIQPAY_PRIVATE_KEY']['value'] is None
+    assert items['LIQPAY_PRIVATE_KEY']['set'] and items['LIQPAY_PRIVATE_KEY']['source'] == 'panel'
+    assert items['LIQPAY_SANDBOX']['value'] is True and items['LIQPAY_SANDBOX']['type'] == 'bool'
+    assert items['ALERTS']['value'] is True, 'сповіщення увімкнені за замовчуванням'
+    assert 'priv-secret-key' not in response.text
+    assert items['SHOP_NAME']['shadowed'] is False
+    stored = json.loads((env_store.env_dir() / 'overrides.json').read_text())['values']
+    assert stored['liqpay_sandbox'] == '1', 'код оплат чекає саме «1»'
+
+    # Перевірка бота: лише sysadmin, неправильний формат — 422 без запиту в мережу
+    assert (await http.post('/api/settings/env/check-bot', json={'token': 'x'}, headers=boss())).status_code == 403
+    response = await http.post('/api/settings/env/check-bot', json={'token': 'not-a-token'}, headers=root())
+    assert response.status_code == 422 and 'BotFather' in response.text
+
+
+@pytest.mark.asyncio
+async def test_value_saved_in_shop_settings_is_marked_shadowed(http):
+    """ENV-значення, перекрите сторінкою «Налаштування», панель позначає."""
+    from shop.services.shop_settings import save_shop_settings
+    repo = http._transport.app.dependency_overrides[get_repo]()
+    await save_shop_settings(repo, {'shop_name': 'ACCORD'})
+    items = {i['key']: i for i in (await state(http))['items']}
+    assert items['SHOP_NAME']['shadowed'] is True and items['LOG_LEVEL']['shadowed'] is False
