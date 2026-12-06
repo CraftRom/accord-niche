@@ -16,6 +16,13 @@ const STATUS = {
   cancelled: 'Скасовано',
 }
 
+// Відсоток із налаштувань: порожнє чи нечислове значення не має давати «NaN%».
+function percent(value) {
+  const number = Number(value)
+  if (value === null || value === undefined || value === '' || !Number.isFinite(number) || number <= 0) return ''
+  return `${number.toLocaleString('uk-UA', { maximumFractionDigits: 2 })}%`
+}
+
 export function Profile({ config, profile, profileFailed, orders, ordersState, onOrdersChange, onLoadMore, onOpenChat }) {
   const [copied, setCopied] = useState(false)
   const [linkCode, setLinkCode] = useState('')
@@ -129,9 +136,10 @@ export function Profile({ config, profile, profileFailed, orders, ordersState, o
       <div className="section-head">
         <h2>Запрошуйте друзів</h2>
         <p>
-          Отримуйте {Number(config.referral_percent).toLocaleString('uk-UA', { maximumFractionDigits: 2 })}% бонусами з кожного
-          виконаного замовлення запрошеного. Бонусами можна оплатити до{' '}
-          {Number(config.bonus_max_percent).toLocaleString('uk-UA', { maximumFractionDigits: 2 })}% вартості.
+          {percent(config.referral_percent)
+            ? `Отримуйте ${percent(config.referral_percent)} бонусами з кожного виконаного замовлення запрошеного.`
+            : 'Отримуйте бонуси з кожного виконаного замовлення запрошеного.'}
+          {percent(config.bonus_max_percent) && ` Бонусами можна оплатити до ${percent(config.bonus_max_percent)} вартості.`}
         </p>
       </div>
 
@@ -154,8 +162,8 @@ export function Profile({ config, profile, profileFailed, orders, ordersState, o
       )}
 
       {profile && <div className="link-box link-box-site">
-        <b>Зв'язати покупки із сайтом ACCORD NICHE</b>
-        <p className="hint link-box-hint">Створи одноразовий код і введи його у своєму Google-профілі на сайті. Код діє 5 хвилин.</p>
+        <b>Звʼязати покупки із сайтом ACCORD NICHE</b>
+        <p className="hint link-box-hint">Створіть одноразовий код і введіть його у своєму Google-профілі на сайті. Код діє 5 хвилин.</p>
         {linkCode && <div className="link-box-actions"><code>{linkCode}</code><button className="secondary" onClick={()=>navigator.clipboard.writeText(linkCode).catch(()=>{})}>Копіювати</button></div>}
         {linkError && <p className="hint" role="alert">{linkError}</p>}
         <button className="secondary" disabled={linkBusy} onClick={issueLinkCode}>{linkBusy?'Створюємо…':'Створити код звʼязування'}</button>
@@ -194,7 +202,7 @@ export function Profile({ config, profile, profileFailed, orders, ordersState, o
       {orders === null ? (
         null
       ) : orders.length === 0 && ordersState.error ? null : orders.length === 0 ? (
-        <div className="empty">
+        <div className="empty empty-compact">
           <h2>Історія замовлень поки порожня</h2>
           <p>Після першого оформлення покупки записи зʼявляться тут автоматично.</p>
         </div>
@@ -243,7 +251,7 @@ export function Profile({ config, profile, profileFailed, orders, ordersState, o
           </div>
         ))
       )}
-      {orders && <div className="actions">
+      {orders && orders.length > 0 && <div className="actions">
         <span className="hint">Показано {orders.length} із {ordersState.data.total}</span>
         {ordersState.data.has_more && <button className="secondary" disabled={ordersState.loading} onClick={onLoadMore}>Показати ще</button>}
       </div>}

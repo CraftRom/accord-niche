@@ -156,11 +156,16 @@ async def test_overrides_win_over_environment_and_can_be_disabled(http, monkeypa
 
 
 @pytest.mark.asyncio
-async def test_apply_without_supervisor_explains_manual_restart(http):
+async def test_apply_without_supervisor_explains_manual_restart(http, monkeypatch):
+    from shop import security_log
+    recorded = []
+    monkeypatch.setattr(security_log, 'record', lambda code, **kw: recorded.append((code, kw.get('reason'))))
     response = await http.post('/api/settings/env/apply', headers=root(), json={'password': PASSWORD})
     assert response.status_code == 200
     assert response.json()['restarting'] is False
     assert not env_store.restart_due(0)
+    # Інакше з журналу не видно, чому збережене значення так і не почало діяти
+    assert ('security.env.apply_refused', 'not_supervised') in recorded
 
 
 def test_restart_request_is_seen_by_workers(tmp_path, monkeypatch):
