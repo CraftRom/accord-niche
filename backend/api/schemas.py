@@ -846,6 +846,22 @@ SOCIAL_HOSTS = {
 }
 
 
+def _telegram_link(value: str) -> str:
+    """t.me/bot/app, http://t.me/…, @bot — у звичному вигляді https://t.me/…
+
+    Посилання з BotFather часто копіюють без схеми; раніше такий запис
+    відхилявся з помилкою, і поле доводилося виправляти вручну.
+    """
+    import re
+    if re.fullmatch(r"@[A-Za-z][A-Za-z0-9_]{3,31}", value):
+        return "https://t.me/" + value[1:]
+    lowered = value.lower()
+    for prefix in ("http://t.me/", "t.me/", "www.t.me/", "https://www.t.me/", "http://www.t.me/"):
+        if lowered.startswith(prefix):
+            return "https://t.me/" + value[len(prefix):]
+    return value
+
+
 def _https_link(value: str | None, field: str) -> str | None:
     """https-адреса без логіна/пароля в URL; для соцмереж — лише їхній домен."""
     if value is None:
@@ -864,6 +880,9 @@ def _https_link(value: str | None, field: str) -> str | None:
         raise ValueError("Адреса містить недопустимі символи")
     hosts = SOCIAL_HOSTS.get(field)
     if hosts and parts.hostname.lower() not in hosts:
+        if field == "miniapp_url":
+            raise ValueError("Потрібне посилання Telegram на Mini App, напр. https://t.me/імʼя_бота/app, "
+                             "а не адреса сторінки магазину")
         raise ValueError("Дозволений домен: " + ", ".join(sorted(hosts)))
     return value
 
@@ -1002,11 +1021,14 @@ class ShopSettingsIn(BaseModel):
     dashboard_idle_minutes: int | None = Field(None, ge=5, le=1440)
 
     @field_validator("google_client_id", "google_site_verification", "sms_gateway_url",
-                     "sms_gateway_login", "sms_gateway_token", mode="before")
+                     "sms_gateway_login", "sms_gateway_token", "miniapp_url", mode="before")
     @classmethod
-    def _strip_pasted(cls, value):
+    def _strip_pasted(cls, value, info):
         # Значення копіюють із консолей — пробіли по краях не мають ламати формат.
-        return value.strip() if isinstance(value, str) else value
+        value = value.strip() if isinstance(value, str) else value
+        if info.field_name == "miniapp_url" and isinstance(value, str):
+            value = _telegram_link(value)
+        return value
 
     @field_validator("instagram_url", "tiktok_url",
                      "miniapp_url", "sms_gateway_url", mode="after")

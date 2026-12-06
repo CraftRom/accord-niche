@@ -35,6 +35,9 @@ MAX_AGE_SECONDS = 24 * 60 * 60
 log = logging.getLogger(__name__)
 
 
+BOT_TOKEN_MISSING = "Магазин у Telegram ще налаштовується. Спробуйте за кілька хвилин."
+
+
 class InitDataError(Exception):
     pass
 
@@ -93,6 +96,17 @@ async def require_webapp_user(
     repo: Repository = Depends(get_repo),
 ) -> User:
     """Покупець, який відкрив Mini App. Створюється при першому заході."""
+    if not settings.bot_token:
+        # Це не підробка підпису, а незавершене налаштування сервера: без
+        # токена перевірити підпис неможливо. 503, а не 401: вітрина покаже
+        # «тимчасово недоступно» замість «сесію завершено», а журнал безпеки
+        # не засмічується хибною тривогою.
+        log.error(
+            "Mini App не працює: API запущено без BOT_TOKEN. Збережіть токен у панелі "
+            "(Налаштування → Змінні оточення) і натисніть «Застосувати зараз»",
+            extra={"event": "miniapp.bot_token_missing"},
+        )
+        raise HTTPException(503, BOT_TOKEN_MISSING, headers={"Retry-After": "60"})
     try:
         data = parse_init_data(x_telegram_init_data, settings.bot_token)
     except InitDataError as exc:

@@ -28,14 +28,14 @@ async def enable(data: EnableIn, who: Principal = Depends(require_sysadmin)):
         created = await test_mode.enable(who.login, data.hours)
     except test_mode.Unavailable as exc:
         raise HTTPException(503, str(exc)) from exc
-    security_log.record("system.test_mode.enabled", actor=who.login, role=who.role.value, reason=f"{data.hours}h")
+    security_log.record("security.test_mode.enabled", actor=who.login, role=who.role.value, reason=f"{data.hours}h")
     return test_mode.public(created)
 
 
 @admin.delete("")
 async def disable(who: Principal = Depends(require_sysadmin)):
     await test_mode.disable()
-    security_log.record("system.test_mode.disabled", actor=who.login, role=who.role.value, reason="manual")
+    security_log.record("security.test_mode.disabled", actor=who.login, role=who.role.value, reason="manual")
     return test_mode.public(None)
 
 

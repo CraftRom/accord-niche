@@ -198,3 +198,59 @@ def test_bot_waits_for_token_instead_of_crash_loop(monkeypatch):
     monkeypatch.setattr(bot_main.settings, "bot_token", "")
     asyncio.run(bot_main.main())
     assert waited == ["BOT_TOKEN не задано"]
+
+
+def test_waiting_bot_restarts_when_token_saved(env_dir, monkeypatch):
+    """Збережений у панелі токен підхоплюється без окремого «Застосувати»."""
+    import signal
+    import bot.__main__ as bot_main
+    killed = []
+    monkeypatch.setattr(os, "kill", lambda pid, sig: killed.append(sig))
+    monkeypatch.setenv("ELFAR_SUPERVISED", "1")
+    assert bot_main.token_saved("") is False, "файлу ще немає"
+    _write(env_dir, {"bot_token": TOKEN})
+    assert bot_main.token_saved(TOKEN) is False, "той самий токен, що вже не підійшов"
+    assert killed == []
+    assert bot_main.token_saved("") is True
+    assert killed == [signal.SIGTERM]
+    monkeypatch.setenv("ELFAR_SUPERVISED", "0")
+    assert bot_main.token_saved("") is False, "без Docker процес ніхто б не підняв"
+
+
+def test_miniapp_without_bot_token_is_setup_error_not_attack(monkeypatch, caplog):
+    from fastapi import HTTPException
+    from api import webapp_auth
+    from shop import security_log
+    recorded = []
+    monkeypatch.setattr(security_log, "record", lambda code, **kw: recorded.append(code))
+    monkeypatch.setattr(webapp_auth.settings, "bot_token", "")
+    with pytest.raises(HTTPException) as err:
+        asyncio.run(webapp_auth.require_webapp_user("query_id=1&hash=" + "a" * 64, repo=None))
+    assert err.value.status_code == 503
+    assert err.value.headers["Retry-After"] == "60"
+    assert recorded == [], "без токена це не підробка підпису"
+    assert any(getattr(r, "event", "") == "miniapp.bot_token_missing" for r in caplog.records)
+
+
+def test_test_mode_events_are_described():
+    from shop import security_log
+    for code in ("security.test_mode.enabled", "security.test_mode.disabled"):
+        assert code in security_log.CATALOG
+
+
+@pytest.mark.parametrize("raw, stored", [
+    ("t.me/accord_shop_bot/app", "https://t.me/accord_shop_bot/app"),
+    ("@accord_shop_bot", "https://t.me/accord_shop_bot"),
+    ("http://t.me/accord_shop_bot", "https://t.me/accord_shop_bot"),
+    (" https://t.me/accord_shop_bot/app ", "https://t.me/accord_shop_bot/app"),
+])
+def test_miniapp_link_pasted_from_botfather_is_normalised(raw, stored):
+    from api.schemas import ShopSettingsIn as SettingsUpdate
+    assert SettingsUpdate(miniapp_url=raw).miniapp_url == stored
+
+
+def test_miniapp_link_to_storefront_page_explains_what_is_needed():
+    from pydantic import ValidationError
+    from api.schemas import ShopSettingsIn as SettingsUpdate
+    with pytest.raises(ValidationError, match="Потрібне посилання Telegram на Mini App"):
+        SettingsUpdate(miniapp_url="https://shop.accordniche.pp.ua")

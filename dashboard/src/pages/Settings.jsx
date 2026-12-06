@@ -438,7 +438,7 @@ const LEVEL = {
 // Токен бота — змінна оточення сервера, тож редагується в «Змінних оточення».
 function BotTokenCard({ onOpen }) {
   return (
-    <section className="card section-card bot-token-card" aria-labelledby="bot-token-title">
+    <section className="card section-card" aria-labelledby="bot-token-title">
       <div className="section-card-head">
         <h2 id="bot-token-title">Токен і імʼя бота</h2>
       </div>
