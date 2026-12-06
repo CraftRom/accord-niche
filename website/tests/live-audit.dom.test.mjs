@@ -65,8 +65,11 @@ test('a direct visit keeps the server SEO title; an empty character facet hides 
   const catalog = mount('/catalog', {testMode: false})
   try {
     await waitFor(() => catalog.document.querySelector('.product-card'))
-    const labels = [...catalog.document.querySelectorAll('.catalog-filters label')].map(label => label.textContent)
-    assert.ok(!labels.some(text => text.startsWith('СЕЗОН') || text.startsWith('ЧАС ДОБИ')), 'no season or time filter without data')
+    // Картки можуть зʼявитися раніше за фасети: до їх приходу фільтр сезону ще видно.
+    const seasonal = () => [...catalog.document.querySelectorAll('.catalog-filters label')]
+      .some(label => label.textContent.startsWith('СЕЗОН') || label.textContent.startsWith('ЧАС ДОБИ'))
+    await waitFor(() => !seasonal()).catch(() => {})
+    assert.ok(!seasonal(), 'no season or time filter without data')
     assert.equal(catalog.document.querySelector('.catalog-results h2.sr-only').textContent, 'Аромати', 'h1 → h2 → card h3')
   } finally {catalog.window.close()}
   const withSeasons = mount('/catalog', {testMode: false, seasons: ['winter']})
