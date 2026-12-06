@@ -820,7 +820,7 @@ input, textarea, select {
 .banner .actions { max-width: none; margin: var(--s3) 0 0; }
 
 .empty {
-  padding: 56px var(--s5) var(--s6);
+  padding: 40px var(--s5) var(--s5);
   text-align: center;
 }
 
@@ -835,6 +835,7 @@ input, textarea, select {
 }
 
 .empty p + p { margin-top: var(--s2); }
+.empty > button { width: auto; min-width: 200px; margin-top: var(--s4); padding: 0 var(--s5); }
 
 /* Деталі для підтримки на екрані помилки — технічний текст, тож дрібно
    й окремим блоком, щоб не змішувався з поясненням для людини. */
@@ -1510,6 +1511,9 @@ input, textarea, select {
 
 .stat span { display: block; margin-top: 2px; color: var(--tg-hint); font-size: 13px; }
 
+/* Непарна остання картка (без бонусів чи рефералів) — на всю ширину, без дірки поруч. */
+.stats > .stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
 .link-box {
   display: flex;
   flex-direction: column;
@@ -1533,7 +1537,9 @@ input, textarea, select {
   white-space: nowrap;
 }
 
-.link-box-site { display: block; margin-bottom: 18px; }
+.link-box-site { display: block; margin-top: var(--s4); }
+/* У профілі порожня історія стоїть одразу під заголовком розділу — без великого відступу. */
+.empty.empty-compact { padding: var(--s3) var(--s5) var(--s2); }
 .link-box-hint { margin: 10px 0; }
 .link-box-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 
@@ -2137,7 +2143,7 @@ input, textarea, select {
 .chat-screen > .head, .chat-screen > .banner, .chat-screen > .chat-policy { flex: none; }
 
 /* General support shares bounded chat log and the existing mobile composer. */
-.support-entry { margin-bottom: 16px; width: 100%; }
+.support-entry { display: block; width: calc(100% - 2 * var(--page-x)); margin: var(--s2) var(--page-x) var(--s3); }
 .support-center > .primary { margin-bottom: 16px; }
 .support-center .chat-pick { width: 100%; }
 
