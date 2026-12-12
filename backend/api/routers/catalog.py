@@ -67,13 +67,40 @@ async def delete_brand(brand_id: int, repo: Repository = Depends(get_repo)):
         raise HTTPException(404, "Бренд не знайдено")
 
 
-@router.delete("/products/{product_id}/purge", status_code=204, dependencies=[Depends(require_admin)])
-async def purge_product(product_id: int, repo: Repository = Depends(get_repo)):
+@router.delete("/products/{product_id}/purge", status_code=204)
+async def purge_product(product_id: int, who: Principal = Depends(require_admin),
+                        repo: Repository = Depends(get_repo)):
     if not await repo.purge_product(product_id):
         raise HTTPException(404, "Товар не знайдено")
+    from shop import security_log as security
+    security.record("security.data.purged", actor=who.login, reason=f"товар #{product_id}")
     _changed()
 
 
+
+
+@router.get("/sku-audit")
+async def sku_audit(repo: Repository = Depends(get_repo)):
+    """Артикули, що не відповідають стандарту A-ГГГГ-НННННН-К."""
+    from shop.services import sku as sku_standard
+
+    items = await sku_standard.audit(repo.s)
+    return {"standard": "A-ГГГГ-НННННН-К", "example": sku_standard.EXAMPLE,
+            "count": len(items), "items": items[:500]}
+
+
+@router.post("/sku-audit/fix")
+async def sku_audit_fix(who: Principal = Depends(require_admin), repo: Repository = Depends(get_repo)):
+    """Виправляє всі відхилені артикули. Старі лишаються псевдонімами для пошуку, імпорту й Merchant."""
+    from shop import security_log as security
+    from shop.services import sku as sku_standard
+
+    fixed = await sku_standard.fix(repo.s)
+    if fixed:
+        _changed()
+        security.record("security.catalog.sku_fixed", actor=who.login,
+                        reason=f"виправлено артикулів: {len(fixed)}")
+    return {"fixed": len(fixed), "items": fixed[:500]}
 
 class ProductPage(BaseModel):
     items:list[AdminProductOut]

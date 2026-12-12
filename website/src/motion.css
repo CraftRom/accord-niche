@@ -112,6 +112,16 @@
   .basket .basket-line:nth-child(2) { animation-delay: 50ms; }
   .basket .basket-line:nth-child(3) { animation-delay: 100ms; }
   .basket .basket-line:nth-child(n+4) { animation-delay: 140ms; }
+  /* Closing: the drawer slides back and the shade fades (motion.js usePresence). */
+  .drawer-backdrop.leaving { animation: accord-shade 300ms var(--ease-in-out) reverse forwards; pointer-events: none; }
+  .drawer-backdrop.leaving .basket { animation: accord-drawer-out 300ms var(--ease-in-out) forwards; }
+  /* The line just added glows once; a removed line slides away before it goes. */
+  .basket .basket-line.added { animation: accord-rise-small 420ms var(--ease-out) both, accord-glow 1.6s ease 820ms; }
+  .basket .basket-line.landed .basket-thumb { animation: accord-pop 460ms var(--ease-spring); }
+  .basket .basket-line.leaving { animation: accord-line-out 240ms var(--ease-in-out) forwards; pointer-events: none; }
+  .cart-fly { position: fixed; z-index: 80; margin: 0; object-fit: contain; pointer-events: none;
+    background: var(--surface-warm, #F5F1EB); border-radius: 4px; box-shadow: 0 18px 40px -18px #1b18144d;
+    will-change: transform, opacity; }
   .info-modal { animation: accord-dialog 360ms var(--ease-out) both; }
   .notice, .shop-error, .basket-line-note { animation: accord-rise-small 320ms var(--ease-out) both; }
 
@@ -135,6 +145,9 @@
 @keyframes accord-letter { from { opacity: 0; transform: translateY(14px) scale(.94); } }
 @keyframes accord-drop { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes accord-drawer { from { opacity: .4; transform: translateX(100%); } }
+@keyframes accord-drawer-out { to { transform: translateX(100%); } }
+@keyframes accord-line-out { to { opacity: 0; transform: translateX(28px); } }
+@keyframes accord-glow { from { background-color: var(--surface-warm, #F5F1EB); box-shadow: inset 2px 0 0 var(--text-accent, #8a6a3a); } }
 @keyframes accord-dialog { from { opacity: 0; transform: translateY(12px) scale(.985); } }
 @keyframes accord-shade { from { background-color: #0000; backdrop-filter: blur(0); } }
 @keyframes accord-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }

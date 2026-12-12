@@ -10,6 +10,7 @@ import { AROMA_ROUTE } from './catalog/aromaPath'
 import { recordVisit, rememberCampaign } from './checkout'
 import { CheckoutPage } from './checkout/CheckoutPage'
 import { CheckoutSuccess } from './checkout/CheckoutSuccess'
+import { OrderPage } from './profile/OrderPage'
 import { money } from './format'
 import { Home, HowItWorks } from './home/HomePage'
 import { Footer } from './layout/Footer'
@@ -17,7 +18,7 @@ import { Header } from './layout/Header'
 import { InfoModal } from './layout/InfoModal'
 import { ServiceStrip } from './layout/ServiceBar'
 import { CART_KEY, TEST_VIEW, TestModeBanner } from './layout/TestModeBanner'
-import { startReveal } from './motion'
+import { rememberAdd, startReveal } from './motion'
 import { ProfilePage } from './profile/ProfilePage'
 import { useRoute } from './router'
 import { LegalPage } from './legal/LegalPage'
@@ -73,14 +74,16 @@ export default function App() {
     setLineNotes(old => {if (!(id in old)) return old; const next = {...old}; delete next[id]; return next})
     setCart(old => {const next = {...old}; const product = products.find(product => product.id === id); const capped = Math.min(Math.max(0,qty), product?.stock || 0, 99); if (capped) next[id] = capped; else delete next[id]; return next})
   }
-  function add(product) {
+  function add(product, source = null) {
     if (!cart[product.id] && Object.keys(cart).length >= 30) {setNotice('У кошику може бути до 30 різних позицій.'); return}
+    rememberAdd(product.id, source)
     setProducts(old => [...old.filter(item => item.id !== product.id), product])
     setCart(old => ({...old, [product.id]: Math.min((Number(old[product.id]) || 0) + 1, product.stock, 99)}))
     setBasketOpen(true)
   }
   const detail = path.match(AROMA_ROUTE)
   const blogMatch = path.match(/^\/blog\/([^/]+)$/)
+  const orderMatch = path.match(/^\/order\/(\d{1,9})$/)
   let blogSlug = blogMatch?.[1] || ''
   try { blogSlug = decodeURIComponent(blogSlug) } catch {}
   useEffect(() => {
@@ -95,7 +98,7 @@ export default function App() {
   const count = Object.values(cart).reduce((sum,qty) => sum + Number(qty), 0)
   return <><TestModeBanner/><Header route={route} go={go} onCart={() => setBasketOpen(true)} onLogout={logout} count={count} account={commerce.account} site={site}/>
     {notice && <div className="shell notice" role="alert">{notice}<button onClick={() => setNotice('')}>Закрити</button></div>}
-    {path === '/' ? <Home go={go}/> : path === '/catalog' || path === '/sets' ? <Catalog key={path} route={route} go={go} sets={path === '/sets'}/> : path === '/brands' ? <Brands go={go}/> : path === '/blog' ? <BlogList route={route} go={go}/> : blogMatch ? <BlogArticle key={blogSlug} slug={blogSlug} shop={commerce} go={go}/> : detail ? <Detail id={Number(detail[1])} go={go} add={add} shop={commerce}/> : path === '/checkout' ? <CheckoutPage site={site} shop={commerce} cart={cart} products={products} cartRequest={cartRequest} change={change} go={go} complete={result => {setOrderResult(result); setNotice(''); setCart({})}}/> : path === '/profile' ? <ProfilePage key={commerce.account.account_key || 'guest'} shop={commerce} go={go}/> : path === '/order/success' ? <CheckoutSuccess result={commerce.account.has_session?orderResult:null} go={go} shop={commerce} route={route}/> : path === '/terms' || path === '/privacy' ? <LegalPage key={path} docKey={path.slice(1)} go={go}/> : path === '/how' ? <main><PageTitle label="ПРОСТО І ЗРОЗУМІЛО" title="Як це працює"/><HowItWorks/></main> : <main><PageTitle label="404" title="Сторінку не знайдено"/><div className="shell"><button className="btn outline" onClick={() => go('/')}>На головну</button></div></main>}
+    {path === '/' ? <Home go={go}/> : path === '/catalog' || path === '/sets' ? <Catalog key={path} route={route} go={go} sets={path === '/sets'}/> : path === '/brands' ? <Brands go={go}/> : path === '/blog' ? <BlogList route={route} go={go}/> : blogMatch ? <BlogArticle key={blogSlug} slug={blogSlug} shop={commerce} go={go}/> : detail ? <Detail id={Number(detail[1])} go={go} add={add} shop={commerce}/> : path === '/checkout' ? <CheckoutPage site={site} shop={commerce} cart={cart} products={products} cartRequest={cartRequest} change={change} go={go} complete={result => {setOrderResult(result); setNotice(''); setCart({})}}/> : path === '/profile' ? <ProfilePage key={commerce.account.account_key || 'guest'} shop={commerce} go={go}/> : orderMatch ? <OrderPage key={orderMatch[1]} id={Number(orderMatch[1])} shop={commerce} go={go}/> : path === '/order/success' ? <CheckoutSuccess result={commerce.account.has_session?orderResult:null} go={go} shop={commerce} route={route}/> : path === '/terms' || path === '/privacy' ? <LegalPage key={path} docKey={path.slice(1)} go={go}/> : path === '/how' ? <main><PageTitle label="ПРОСТО І ЗРОЗУМІЛО" title="Як це працює"/><HowItWorks/></main> : <main><PageTitle label="404" title="Сторінку не знайдено"/><div className="shell"><button className="btn outline" onClick={() => go('/')}>На головну</button></div></main>}
     {!['/', '/checkout'].includes(path) && <ServiceStrip go={go}/>}<Footer go={go} setInfo={setInfo} site={site}/><Basket lineNotes={lineNotes} open={basketOpen} close={() => setBasketOpen(false)} cart={cart} products={products} change={change} go={go} site={site} request={cartRequest}/><InfoModal name={info} close={() => setInfo('')} site={site}/>
   </>
 }

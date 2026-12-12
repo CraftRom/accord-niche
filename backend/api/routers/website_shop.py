@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import case, delete, func, or_, select, update
 
-from api.routers.shop import AttributionIn, CheckoutIn, _orders_payload
+from api.routers.shop import AttributionIn, CheckoutIn, _orders_payload, order_summary
 from api.webapp_auth import InitDataError, parse_init_data
 from shop import models as m
 from shop.config import settings
@@ -107,6 +107,12 @@ async def _account(request: Request, repo: Repository):
     user = await repo.get_user(account.user_id)
     if not user or user.is_blocked:
         raise HTTPException(403, 'Профіль заблоковано')
+    # Блокування в Telegram діє і на сайті: інакше заблокований покупець
+    # привʼязав би свій Telegram до Google-профілю й далі оформлював замовлення.
+    if account.linked_telegram_user_id and account.linked_telegram_user_id != account.user_id:
+        linked = await repo.get_user(account.linked_telegram_user_id)
+        if linked and linked.is_blocked:
+            raise HTTPException(403, 'Профіль заблоковано')
     return account
 
 
@@ -468,6 +474,26 @@ async def orders(request: Request, limit: int = Query(30, ge=1, le=60),
     # order of every identity into memory (A12).
     result = await _orders_payload(repo, ids, limit=limit + 1, offset=offset)
     return {'items': result[:limit], 'has_more': len(result) > limit}
+
+
+@router.get('/orders/{order_id}')
+async def order_detail(order_id: int, request: Request, repo: Repository = Depends(get_repo)):
+    """Сторінка одного замовлення в кабінеті сайту.
+
+    Будується з самого замовлення, а не пошуком серед останніх: давнє
+    замовлення має той самий статус і ті самі кнопки, що й нове. Чуже чи
+    неіснуюче — однаково 404, щоб номер не підтверджував чуже замовлення.
+    """
+    account = await _required_account(request, repo)
+    row = await repo.get_order(order_id)
+    if not row or row.user_id not in set(await _owned_user_ids(repo, account)):
+        raise HTTPException(404, 'Замовлення не знайдено')
+    # contact_name зберігає повний ПІБ одним рядком (shop_service.create_order).
+    return {**order_summary(row),
+            'contact_name': row.contact_name or '', 'contact_phone': row.contact_phone or '',
+            'city': row.delivery_city or '', 'address': row.delivery_address or '',
+            'delivery_method': row.delivery_method or '', 'payment_method': row.payment_method or '',
+            'subtotal': row.subtotal, 'discount': row.discount, 'bonus_used': row.bonus_used}
 
 
 @router.get('/checkout/defaults')

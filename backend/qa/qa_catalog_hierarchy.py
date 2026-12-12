@@ -21,8 +21,9 @@ root=req('POST','/brands',{'name':'Creed'}); other=req('POST','/brands',{'name':
 r.check(c.post('/api/catalog/brands',json={'name':'  creed '},headers=A).status_code==409,'назва бренду унікальна без урахування регістру й пробілів')
 groups=[{}, {'brand_id':root['id']}, {'brand_id':root['id']}, {'brand_id':root['id']}, {'brand':'Nasomatto'}]
 ps=[req('POST','/products',{'name':f'Аромат {i}','price':'129.90','stock':4,'sku':'USER-ARTICLE',**group}) for i,group in enumerate(groups)]
-r.check(all(p['sku'].startswith('ELF-') and p['sku']!='USER-ARTICLE' for p in ps),'автоматичний SKU для товарів з брендом і без')
-r.check(ps[1]['sku'].startswith('ELF-CREE-'),'SKU містить код бренду')
+from shop.services import sku as sku_standard
+r.check(all(sku_standard.problem(p['sku'],p['id']) is None and p['sku']!='USER-ARTICLE' for p in ps),'автоматичний SKU стандарту для товарів з брендом і без',str([p['sku'] for p in ps]))
+r.check(ps[1]['sku']==sku_standard.build(ps[1]['brand_id'],ps[1]['id']) and ps[1]['brand_id'],'SKU містить код бренду (ID бренду)')
 r.check(len({p['sku'] for p in ps})==5,'унікальність SKU')
 r.check(ps[1]['brand']=='Creed' and ps[1]['brand_id']==root['id'],'товар отримує назву обраного бренду')
 naso=next(x for x in req('GET','/brands') if x['name']=='Nasomatto')
@@ -76,9 +77,10 @@ async def repository_checks():
   r.check({x['brand'] for x in parsed}>={'Creed','Nasomatto'},'XLSX переносить бренд')
   r.check(kb.product_card(await repo.get_product(ps[0]['id'])).inline_keyboard[-1][0].callback_data=='shelf:all','бот повертає товар без бренду до всіх товарів')
   r.check(kb.product_card(await repo.get_product(ps[2]['id'])).inline_keyboard[-1][0].callback_data==f"brand:{root['id']}",'бот повертає товар до його бренду')
-  with patch('shop.services.product_io.generate_sku',side_effect=[article,'ELF-GEN-UNIQUE01']):
-   created=await repo.create_product({'name':'Колізія','price':Decimal('10')})
-  r.check(created.sku=='ELF-GEN-UNIQUE01','колізія під час INSERT повторює генерацію')
+  from shop.services import sku as sku_standard
+  created=await repo.create_product({'name':'Без бренду','price':Decimal('10')})
+  r.check(created.sku==sku_standard.build(None,created.id) and sku_standard.problem(created.sku,created.id) is None,
+          'новий товар отримує артикул стандарту A-ГГГГ-НННННН-К')
 asyncio.run(repository_checks())
 # Pagination preserves filters and covers products beyond the legacy 500-row cap.
 async def seed_large_catalog():

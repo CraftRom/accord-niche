@@ -8,7 +8,7 @@ import BrandManager from '../components/catalog/BrandManager'
 import { api, isAdmin } from '../api'
 import { useFilters } from '../components/useFilters'
 import { Empty, ErrorBar, Field, Loading, Modal, confirmPurge, money, useToast } from '../components/ui'
-import { PageHeader } from '../components/page'
+import { HelpLink, PageHeader } from '../components/page'
 
 const SORT_OPTIONS = [
   ['name-asc', 'За назвою (А → Я)'],
@@ -115,10 +115,37 @@ function ImportProductsModal({ onClose, onDone }) {
       <Field label="Ціни" hint="За замовчуванням ціни в нашій базі взагалі не змінюються.">
         <select className="input" value={prices} onChange={e=>setPrices(e.target.value)}><option value="none">Не імпортувати ціни</option><option value="regular">Тільки звичайна ціна</option><option value="discount">Ціна зі знижкою + звичайна в поле «Стара ціна»</option><option value="both">Обидві ціни</option></select>
       </Field>
-      <div className="muted">Товари звіряються за системним SKU або зовнішнім артикулом. Кожен новий товар отримує автоматичний SKU ELF-…; при оновленні артикул зберігається. Колонка «Категорія» старого експорту SalesDrive стає субкатегорією. Новий товар без імпорту ціни створюється прихованим з ціною 0, щоб випадково не потрапити у продаж.</div>
+      <div className="muted">Товари звіряються за системним SKU або зовнішнім артикулом. Кожен новий товар отримує автоматичний артикул A-ГГГГ-НННННН-К; за старим артикулом товар теж знаходиться; при оновленні артикул зберігається. Колонка «Категорія» старого експорту SalesDrive стає субкатегорією. Новий товар без імпорту ціни створюється прихованим з ціною 0, щоб випадково не потрапити у продаж.</div>
       {running && <div className="card" role="status"><strong>{job.status === 'queued' ? 'Імпорт у черзі' : 'Імпортуємо товари'}</strong><div>Оброблено {job.rows_done} із {job.rows_total} рядків. Вікно можна закрити: імпорт продовжиться на сервері.</div><progress max={job.rows_total || 1} value={job.rows_done}/></div>}
       {result?.replayed && <div className="card warn" role="status"><strong>Цей самий файл уже імпортовано{result.imported_at ? ' ' + new Date(result.imported_at).toLocaleString('uk-UA') : ''}.</strong><div>Повтор не застосовано: залишки з файла перезаписали б продажі, зроблені після імпорту. Нижче — підсумок того імпорту.</div><button className="btn ghost small" disabled={busy} onClick={() => { if (window.confirm('Застосувати файл ще раз? Залишки й дані товарів знову будуть перезаписані значеннями з файла.')) run(true) }}>Застосувати ще раз</button></div>}
       {result && <div className="card"><strong>Готово</strong><div>Рядків: {result.rows} · додано: {result.created} · оновлено: {result.updated} · пропущено: {result.skipped}</div><div>Згенеровано SKU: {result.sku_generated} · змінено цін: {result.prices_changed}</div>{result.errors?.length>0 && <div className="bad">Помилок: {result.errors.length}. Перший рядок: {result.errors[0].row} — {result.errors[0].error}</div>}</div>}
+    </div>
+  </Modal>
+}
+
+/** Артикули, що не відповідають стандарту A-ГГГГ-НННННН-К. */
+function SkuAuditModal({ report, onClose, onFixed }) {
+  const notify = useToast()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const fix = async () => {
+    if (busy || !window.confirm(`Привести ${report.count} артикул(ів) до стандарту? Старі артикули залишаться як псевдоніми: пошук, імпорт і фід Google Merchant знаходитимуть товари й за ними.`)) return
+    setBusy(true); setError('')
+    try { const res = await api.products.skuFix(); notify(`Виправлено артикулів: ${res.fixed}`); onFixed() }
+    catch (e) { setError(e.message) } finally { setBusy(false) }
+  }
+  return <Modal title="Перевірка артикулів" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Закрити</button>{isAdmin() && report.count > 0 && <button className="btn" disabled={busy} onClick={fix}>{busy ? 'Виправляємо…' : `Виправити всі (${report.count})`}</button>}</>}>
+    <div className="stack">
+      <ErrorBar error={error} />
+      <div className="muted">Стандарт: <code>A-ГГГГ-НННННН-К</code> — код бренду, номер товару й контрольна цифра (приклад <code>{report.example}</code>). Контрольна цифра ловить помилку в одній цифрі під час ручного введення. <HelpLink topic="sku">Розшифровка артикула</HelpLink></div>
+      {report.count === 0 ? <div className="card" role="status">Усі артикули відповідають стандарту.</div> : <>
+        {!isAdmin() && <div className="card warn" role="status">Виправити артикули може адміністратор.</div>}
+        <div className="sku-audit-list">{report.items.map((item) => <div className="sku-audit-row" key={item.id}>
+          <div><strong>{item.name}</strong><div className="muted">{item.problem}</div></div>
+          <div className="mono"><s>{item.sku || '—'}</s> → {item.proposed}</div>
+        </div>)}</div>
+        {report.count > report.items.length && <div className="muted">Показано {report.items.length} із {report.count}.</div>}
+      </>}
     </div>
   </Modal>
 }
@@ -161,6 +188,10 @@ export default function Catalog() {
   const [bulkAction, setBulkAction] = useState('')
   const [bulkBusy, setBulkBusy] = useState(false)
   const stockQueueRef = useRef(new Map())
+  const [skuReport, setSkuReport] = useState(null)
+  const [skuOpen, setSkuOpen] = useState(false)
+  const loadSku = useCallback(() => api.products.skuAudit().then(setSkuReport).catch(() => setSkuReport(null)), [])
+  useEffect(() => { loadSku() }, [loadSku])
 
   const load = useCallback(async () => {
     const sequence = ++loadSequence.current
@@ -375,6 +406,8 @@ export default function Catalog() {
       <div className="catalog-extra-filters"><label><span>Стан товарів</span><select className="input" aria-label="Стан товарів" value={inventory} onChange={event=>setQuery('inventory',event.target.value)}><option value="">Усі стани</option>{INVENTORY.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
         <label><span>Відображення</span><select className="input" aria-label="Фільтр відображення" value={feature} onChange={(e) => setQuery('feature', e.target.value)}><option value="">Усі товари</option><option value="new">Новинки</option><option value="sale">Акції</option><option value="no_brand">Без бренду</option></select></label>
       </div>
+      {skuReport?.count > 0 && <div className="catalog-attention" role="status"><span><strong>Артикули не за стандартом: {skuReport.count}</strong> — формат A-ГГГГ-НННННН-К. Старі артикули після виправлення залишаються псевдонімами.</span><button className="btn small" onClick={() => setSkuOpen(true)}>Переглянути</button></div>}
+      {skuOpen && skuReport && <SkuAuditModal report={skuReport} onClose={() => setSkuOpen(false)} onFixed={() => { setSkuOpen(false); loadSku(); load() }} />}
       {(brand || inventory || feature || search || sort!=='name-asc') && <button className="btn ghost small" onClick={resetFilters}>Скинути всі фільтри</button>}
       <ErrorBar error={currentError}/>{currentError && <div className="commerce-actions"><span className="faint">{currentProducts?'Показані попередні дані.':'Каталог не завантажено.'}</span><button className="btn ghost small" disabled={loading} onClick={load}>Повторити</button></div>}{loading && currentProducts && <p className="faint" role="status">Оновлюємо товари…</p>}
 

@@ -17,3 +17,11 @@
 .catalog-inventory-form{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--line-soft)}.catalog-inventory-form>.btn{justify-self:start}
 .catalog-inventory-moves{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;font-size:12px;color:var(--muted)}
 .catalog-inventory-scroll{overflow-x:auto}
+
+/* Банер «Артикули не за стандартом» і перевірка: старий → стандартний. */
+.catalog-attention { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--status-warning); border-radius: var(--radius-card); background: var(--surface-2); }
+.catalog-attention > span { flex: 1 1 360px; }
+.sku-audit-list { display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
+.sku-audit-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--border-subtle); border-radius: 8px; }
+.sku-audit-row .mono { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+@media (max-width: 640px) { .sku-audit-row { flex-direction: column; align-items: flex-start; } .sku-audit-row .mono { white-space: normal; word-break: break-all; } }
