@@ -145,10 +145,15 @@ async def _build(repo) -> dict:
     groups = await seo._groups(repo)
     ids = [p.id for g in groups for p in g["variants"]]
     skus = dict((await repo.s.execute(select(m.Product.id, m.Product.sku).where(m.Product.id.in_(ids)))).all()) if ids else {}
+    # g:id у Merchant — ідентичність товару: зміна стирає його історію й
+    # рекламну статистику. Тому товар, чий артикул привели до стандарту,
+    # лишається в фіді під найпершим (колишнім) артикулом.
+    from shop.services import sku as sku_standard
+    merchant_ids = {**skus, **await sku_standard.first_aliases(repo.s, ids)}
     posts = list((await repo.s.scalars(select(m.BlogPost).where(
         m.BlogPost.status == "published", m.BlogPost.published_at <= now, m.BlogPost.noindex.is_(False))
         .order_by(m.BlogPost.published_at.desc(), m.BlogPost.id.desc()).limit(RSS_ITEMS))).all())
-    docs = {"merchant": _merchant(groups, skus), "rss": _rss(posts)}
+    docs = {"merchant": _merchant(groups, merchant_ids), "rss": _rss(posts)}
     upcoming = await repo.s.scalar(select(func.min(m.BlogPost.published_at)).where(
         m.BlogPost.status == "published", m.BlogPost.published_at > now))
     expires = time.monotonic() + seo.SITEMAP_TTL_SECONDS

@@ -58,7 +58,7 @@ test('sections follow the role: manager, administrator, system administrator',()
   for(const k of ['operators','website','promos','broadcasts','settings','backups','logs'])assert.ok(!manager.includes(k),k)
   assert.ok(admin.includes('operators')&&admin.includes('promos')&&!admin.includes('backups')&&!admin.includes('logs'))
   assert.equal(sys.length,GUIDES.length)
-  assert.ok(manager.includes('catalog')&&manager.includes('support')&&manager.includes('customers'))
+  assert.ok(manager.includes('catalog')&&manager.includes('sku')&&manager.includes('support')&&manager.includes('customers'))
 })
 
 test('the page opens the requested topic and falls back when the role cannot see it',async()=>{
@@ -88,4 +88,23 @@ test('navigation updates the address, search finds word forms and jumps to the b
     assert.equal(doc.querySelector('[data-where]').textContent,'/instructions?topic=orders')
   }finally{dom.window.close()}
   assert.equal(searchGuides(guidesFor({admin:false,sysadmin:false}),'x').length,0)
+})
+
+test('SKU decoder matches the server check digit and explains a typo',async()=>{
+  const {checkDigit,decodeSku}=await import('../src/skuCode.js')
+  // backend/shop/services/sku.py: build(12, 4571) == "A-0012-004571-4"
+  assert.equal(checkDigit('0012004571'),4)
+  assert.equal(decodeSku(' a 0012 004571 4 ')?.canonical,'A-0012-004571-4')
+  assert.equal(decodeSku('ELF-CREE-G452A25H'),null)
+  const dom=await render('operator','/instructions?topic=sku')
+  const doc=dom.window.document
+  try{
+    assert.equal(title(dom),'Артикули (SKU)')
+    const input=doc.querySelector('input[aria-label="Артикул для перевірки"]')
+    assert.match(doc.querySelector('.sku-verdict').textContent,/коректний/)
+    type(dom,input,'A-0012-004571-7');await tick()
+    assert.match(doc.querySelector('.sku-verdict').textContent,/має бути 4/)
+    type(dom,input,'ELF-CREE-G452A25H');await tick()
+    assert.match(doc.querySelector('.sku-verdict').textContent,/не стандарт/)
+  }finally{dom.window.close()}
 })

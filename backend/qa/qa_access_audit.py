@@ -127,6 +127,50 @@ web.cookies.set(SESSION_NAME, raw)
 profile = web.get("/api/web/profile")
 r.check(profile.status_code == 403, "кабінет із привʼязаним заблокованим Telegram — 403", str(profile.status_code))
 
+# ------------------------------------------------------ сайт: сторінка замовлення
+from shop.entities import OrderStatus  # noqa: E402
+
+
+async def make_orders():
+    from api.routers.website_shop import _hash
+    raw = secrets.token_urlsafe(48)
+    async with Session() as s:
+        owner = m.User(tg_id=-55601, first_name="Owner", referral_code="QAREF4", bot_reachable=False)
+        stranger = m.User(tg_id=55602, first_name="Stranger", referral_code="QAREF5")
+        s.add_all([owner, stranger])
+        await s.flush()
+        account = m.WebsiteAccount(user_id=owner.id, google_sub="qa-owner", email="owner@example.com")
+        s.add(account)
+        await s.flush()
+        s.add(m.WebsiteSession(account_id=account.id, token_hash=_hash(raw),
+                               expires_at=datetime.now(timezone.utc) + timedelta(days=1)))
+        old = m.Order(user_id=owner.id, status=OrderStatus.NEW, subtotal=Decimal("300"), discount=Decimal("30"),
+                      total=Decimal("270"), payment_method="cod", contact_name="Шевченко Тарас",
+                      contact_phone="+380501112233", delivery_city="Київ", delivery_address="Відділення №1",
+                      delivery_method="warehouse", created_at=datetime.now(timezone.utc) - timedelta(days=400))
+        s.add(old)
+        await s.flush()
+        s.add(m.OrderItem(order_id=old.id, name="Creed Aventus 5 мл", price=Decimal("150"), qty=2))
+        # 70 новіших замовлень: давнє не потрапляє в першу сторінку історії.
+        s.add_all([m.Order(user_id=owner.id, status=OrderStatus.DONE, subtotal=Decimal(1), total=Decimal(1),
+                           created_at=datetime.now(timezone.utc) - timedelta(days=i)) for i in range(70)])
+        foreign = m.Order(user_id=stranger.id, status=OrderStatus.NEW, subtotal=Decimal(5), total=Decimal(5))
+        s.add(foreign)
+        await s.commit()
+        return raw, old.id, foreign.id
+
+
+raw_owner, old_id, foreign_id = asyncio.run(make_orders())
+owner_web = TestClient(app)
+owner_web.cookies.set(SESSION_NAME, raw_owner)
+page = owner_web.get(f"/api/web/orders/{old_id}")
+body = page.json() if page.status_code == 200 else {}
+r.check(page.status_code == 200 and body.get("can_cancel") is True and body.get("status") == "new"
+        and body.get("items", [{}])[0].get("qty") == 2 and body.get("contact_name") == "Шевченко Тарас",
+        "давнє замовлення (поза 60 останніми) має статус, склад і кнопку скасування", page.text[:300])
+r.check(owner_web.get(f"/api/web/orders/{foreign_id}").status_code == 404, "чуже замовлення — 404, без подробиць")
+r.check(TestClient(app).get(f"/api/web/orders/{old_id}").status_code in (401, 403), "без сесії сайту сторінка замовлення закрита")
+
 # ------------------------------------------------------ накладна: дата магазину
 from shop.services import waybill  # noqa: E402
 from zoneinfo import ZoneInfo  # noqa: E402

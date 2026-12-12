@@ -347,3 +347,23 @@ a.section-link,a.product-link{display:block}
 .detail-thumbs button[aria-pressed="true"]{border-color:#151515}
 .detail-thumbs img{display:block;width:100%;height:100%;object-fit:contain}
 .online-payment{display:grid;gap:12px;justify-items:start;margin:18px 0;padding:16px;background:#F8F6F2}
+
+/* Сторінка замовлення /order/<номер> */
+.order-page{display:grid;gap:18px;max-width:860px}
+.order-page .back-link{justify-self:start}
+.order-page-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+.order-page-head h1{margin:0}
+.order-page-head span{color:var(--text-secondary)}
+.order-page h2{margin:0 0 12px}
+.order-page-items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.order-page-items li{display:flex;justify-content:space-between;gap:16px;padding-bottom:8px;border-bottom:1px solid #e7e1d8}
+.order-page-items li span{overflow-wrap:anywhere}
+.order-page-totals,.order-page-facts{display:grid;gap:6px;margin:14px 0 0}
+.order-page-totals div,.order-page-facts div{display:flex;justify-content:space-between;gap:16px}
+.order-page-facts div{justify-content:flex-start}
+.order-page-facts dt{min-width:140px;color:var(--text-secondary)}
+.order-page-totals dd,.order-page-facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.order-page-facts dd{text-align:left}
+.order-page-total{font-weight:600;padding-top:6px;border-top:1px solid #e7e1d8}
+.order-open{display:inline-block;margin:6px 0}
+@media (max-width:560px){.order-page-facts div{flex-direction:column;gap:2px}.order-page-facts dt{min-width:0}}

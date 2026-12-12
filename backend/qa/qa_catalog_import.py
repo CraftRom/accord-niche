@@ -33,7 +33,7 @@ def upload(rows,prices='both',force=False):
  return finished(c.post('/api/catalog/product-transfer/import',headers=A,files={'file':('goods.xlsx',xlsx(rows),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')},data=data))
 sheet=[['Товар/Послуга','SKU','Категорія','Ціна','Ціна зі знижкою','Новинка','Активний','Залишок'],['Нейтральний аксесуар','зовнішній артикул','Група імпорту',100,80,'Так','Так',7]]
 result=upload(sheet); item=next(p for p in req('GET','/products') if p['name']=='Нейтральний аксесуар')
-r.check(result['created']==1 and not result['errors'] and item['sku'].startswith('ELF-') and item['external_sku']=='зовнішній артикул','імпорт генерує системний SKU та зберігає зовнішній')
+r.check(result['created']==1 and not result['errors'] and __import__('shop.services.sku',fromlist=['x']).problem(item['sku'],item['id']) is None and item['external_sku']=='зовнішній артикул','імпорт генерує системний SKU та зберігає зовнішній')
 r.check(item['brand_id'] is None and item['is_new'] and item['is_sale'] and item['stock']==7,'файл SalesDrive без колонки «Бренд» не вигадує бренду й зберігає позначки')
 result=upload(sheet)
 r.check(result['replayed'] and len([p for p in req('GET','/products') if p['name']=='Нейтральний аксесуар'])==1,'повтор того самого файла повертає квитанцію без повторного застосування')

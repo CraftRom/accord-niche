@@ -222,6 +222,7 @@ run headers qa/qa_headers.py
 run transport-sec qa/qa_transport_security.py
 run security-log qa/qa_security_log.py
 run access-audit qa/qa_access_audit.py
+run sku-standard qa/qa_sku_standard.py
 run database qa/qa_db.py
 run no-auto-replies qa/qa_no_auto_replies.py
 run support qa/qa_support.py

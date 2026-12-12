@@ -342,6 +342,8 @@ export const api = {
       return URL.createObjectURL(await response.blob())
     },
     get: (id) => request(`/catalog/products/${id}`),
+    skuAudit: () => request('/catalog/sku-audit'),
+    skuFix: () => request('/catalog/sku-audit/fix', { method: 'POST' }),
     patch: (id, data) => request(`/catalog/products/${id}`, { method: 'PATCH', body: data }),
     list: (params) => request('/catalog/products', { params }),
     create: (data) => request('/catalog/products', { method: 'POST', body: data }),

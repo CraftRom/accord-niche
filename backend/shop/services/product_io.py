@@ -1,5 +1,5 @@
 from __future__ import annotations
-import io, re, secrets, string, zipfile
+import io, re, zipfile
 from decimal import Decimal, InvalidOperation
 from openpyxl import load_workbook, Workbook
 
@@ -10,18 +10,7 @@ def normalize_sku(value) -> str | None:
     sku=str(value).strip().upper()
     return sku if SKU_RE.fullmatch(sku) else None
 
-def sku_group_code(name: str) -> str:
-    """Перші латинські літери бренду для системного артикула: ELF-CREE-…."""
-    chars=''.join(c for c in str(name).upper() if c in string.ascii_uppercase+string.digits)
-    return (chars[:4] or 'GEN').ljust(3,'X')
-
-async def generate_sku(repo, brand_name='GEN') -> str:
-    prefix=f'ELF-{sku_group_code(brand_name)}-'
-    alphabet=string.ascii_uppercase+string.digits
-    for _ in range(50):
-        sku=prefix+''.join(secrets.choice(alphabet) for _ in range(8))
-        if not await repo.get_product_by_sku(sku): return sku
-    raise RuntimeError('Не вдалося згенерувати унікальний артикул')
+# Системний артикул будує shop.services.sku (стандарт A-ГГГГ-НННННН-К).
 
 def dec(v):
     try: return Decimal(str(v)) if v not in (None,'') else None

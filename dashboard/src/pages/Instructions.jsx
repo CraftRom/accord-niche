@@ -5,6 +5,7 @@ import { isAdmin, isSysadmin } from '../api'
 import { APP_VERSION } from '../version'
 import { PageHeader } from '../components/page'
 import { GROUPS, blockAnchor, guidesFor, searchGuides } from '../guides'
+import { decodeSku } from '../skuCode'
 
 /* Інструкції панелі. Тексти — у src/guides.js; тут лише подача.
  *
@@ -55,7 +56,7 @@ export default function Instructions() {
       <div className="guide-layout">
         <aside className="guide-nav" aria-label="Розділи інструкції">
           <input
-            className="input guide-search" type="search" value={query} placeholder="Пошук: ТТН, бонуси, бренд…"
+            className="input guide-search" type="search" value={query} placeholder="Пошук: ТТН, бонуси, артикул…"
             aria-label="Пошук в інструкції" onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') setQuery('') }}
           />
@@ -160,6 +161,7 @@ function Block({ id, block }) {
           </table>
         </div>
       )}
+      {block.widget === 'sku' && <SkuDecoder />}
       {block.tip && <p className="guide-note tip"><strong>Порада.</strong> {block.tip}</p>}
       {block.warn && <p className="guide-note warn"><strong>Зверніть увагу.</strong> {block.warn}</p>}
     </section>
@@ -190,4 +192,42 @@ function snippet(block, query) {
   const word = first.length > 5 ? first.slice(0, -2) : first
   const at = Math.max(0, text.toLowerCase().indexOf(word) - 50)
   return (at > 0 ? '…' : '') + text.slice(at, at + 170) + (at + 170 < text.length ? '…' : '')
+}
+
+/* Інтерактивна розшифровка артикула: та сама перевірка, що на сервері. */
+const SKU_SAMPLE = 'A-0012-004571-4'
+
+function SkuDecoder() {
+  const [value, setValue] = useState(SKU_SAMPLE)
+  const info = decodeSku(value)
+  return (
+    <div className="sku-decoder">
+      <label className="sku-decoder-field">
+        <span>Вставте артикул</span>
+        <input className="input mono" value={value} spellCheck={false} aria-label="Артикул для перевірки"
+               onChange={(e) => setValue(e.target.value)} placeholder={SKU_SAMPLE} />
+      </label>
+      {info ? (
+        <>
+          <div className="sku-parts" aria-label="Частини артикула">
+            <span className="sku-part"><b>A</b><small>магазин</small></span>
+            <span className="sku-part group"><b>{info.group}</b><small>{info.groupId ? `бренд №${info.groupId}` : 'без бренду'}</small></span>
+            <span className="sku-part number"><b>{info.number}</b><small>товар №{info.productId}</small></span>
+            <span className={`sku-part digit ${info.valid ? 'ok' : 'bad'}`}><b>{info.digit}</b><small>контроль</small></span>
+          </div>
+          <p className={`sku-verdict ${info.valid ? 'ok' : 'bad'}`} role="status">
+            {info.valid
+              ? <>✓ Артикул коректний: <span className="mono">{info.canonical}</span></>
+              : <>✕ Контрольна цифра не збігається: має бути {info.expected}. Найімовірніше, помилка в одній із цифр.</>}
+          </p>
+        </>
+      ) : (
+        <p className="sku-verdict bad" role="status">
+          {value.trim()
+            ? '✕ Це не стандарт A-ГГГГ-НННННН-К. Якщо це старий артикул товару, пошук у каталозі все одно знайде товар.'
+            : 'Впишіть артикул, щоб розшифрувати його.'}
+        </p>
+      )}
+    </div>
+  )
 }
