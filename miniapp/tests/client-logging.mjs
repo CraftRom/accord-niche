@@ -28,6 +28,8 @@ check(tg.includes('isTelegramContext()'), 'контекст Telegram визна�
 check(logger.includes('safePath('), 'битий filename у window.error не валить сам logger')
 check(photo.includes('!product.has_photo'), 'товари без фото не роблять зайвий GET → 404')
 check(photo.includes('storefront.photo.failed'), 'реальні збої фото потрапляють у журнал')
+check(photo.includes('setAttempt(1)') && photo.includes('retrySource(src)'), 'перша помилка фото — повторна спроба, а не порожня картка')
+check(/render_failed[\s\S]{0,400}src: logSource/.test(photo), 'render_failed пише адресу фото, яке не відкрилося')
 
 
 check(tg.includes('legacyHostRedirectUrl') && tg.includes("['www.elfar.pp.ua', 'elfar.pp.ua']"), 'www self-heal зберігає поточний URL')
