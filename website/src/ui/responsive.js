@@ -12,3 +12,14 @@ export function responsiveSource(url) {
   if (!base) return null
   return {src: base + '?w=960', srcSet: WIDTHS.map(width => `${base}?w=${width} ${width}w`).join(', ')}
 }
+
+export const RETRY_DELAY_MS = 700
+
+// Second attempt after an image error: one 640 px copy, no srcset, and a
+// different URL so the browser does not reuse a broken cache entry.
+export function retrySource(url) {
+  const responsive = responsiveSource(url)
+  if (responsive) return responsive.src.replace(/\?w=\d+$/, '?w=640') + '&retry=1'
+  if (!url || /^(blob|data):/.test(url)) return url
+  return url + (url.includes('?') ? '&' : '?') + 'retry=1'
+}
