@@ -67,10 +67,13 @@ async def delete_brand(brand_id: int, repo: Repository = Depends(get_repo)):
         raise HTTPException(404, "Бренд не знайдено")
 
 
-@router.delete("/products/{product_id}/purge", status_code=204, dependencies=[Depends(require_admin)])
-async def purge_product(product_id: int, repo: Repository = Depends(get_repo)):
+@router.delete("/products/{product_id}/purge", status_code=204)
+async def purge_product(product_id: int, who: Principal = Depends(require_admin),
+                        repo: Repository = Depends(get_repo)):
     if not await repo.purge_product(product_id):
         raise HTTPException(404, "Товар не знайдено")
+    from shop import security_log as security
+    security.record("security.data.purged", actor=who.login, reason=f"товар #{product_id}")
     _changed()
 
 

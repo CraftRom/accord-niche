@@ -107,6 +107,12 @@ async def _account(request: Request, repo: Repository):
     user = await repo.get_user(account.user_id)
     if not user or user.is_blocked:
         raise HTTPException(403, 'Профіль заблоковано')
+    # Блокування в Telegram діє і на сайті: інакше заблокований покупець
+    # привʼязав би свій Telegram до Google-профілю й далі оформлював замовлення.
+    if account.linked_telegram_user_id and account.linked_telegram_user_id != account.user_id:
+        linked = await repo.get_user(account.linked_telegram_user_id)
+        if linked and linked.is_blocked:
+            raise HTTPException(403, 'Профіль заблоковано')
     return account
 
 

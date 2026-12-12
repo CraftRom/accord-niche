@@ -17,7 +17,7 @@ import { Header } from './layout/Header'
 import { InfoModal } from './layout/InfoModal'
 import { ServiceStrip } from './layout/ServiceBar'
 import { CART_KEY, TEST_VIEW, TestModeBanner } from './layout/TestModeBanner'
-import { startReveal } from './motion'
+import { rememberAdd, startReveal } from './motion'
 import { ProfilePage } from './profile/ProfilePage'
 import { useRoute } from './router'
 import { LegalPage } from './legal/LegalPage'
@@ -73,8 +73,9 @@ export default function App() {
     setLineNotes(old => {if (!(id in old)) return old; const next = {...old}; delete next[id]; return next})
     setCart(old => {const next = {...old}; const product = products.find(product => product.id === id); const capped = Math.min(Math.max(0,qty), product?.stock || 0, 99); if (capped) next[id] = capped; else delete next[id]; return next})
   }
-  function add(product) {
+  function add(product, source = null) {
     if (!cart[product.id] && Object.keys(cart).length >= 30) {setNotice('У кошику може бути до 30 різних позицій.'); return}
+    rememberAdd(product.id, source)
     setProducts(old => [...old.filter(item => item.id !== product.id), product])
     setCart(old => ({...old, [product.id]: Math.min((Number(old[product.id]) || 0) + 1, product.stock, 99)}))
     setBasketOpen(true)

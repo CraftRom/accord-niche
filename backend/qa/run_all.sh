@@ -170,6 +170,7 @@ run_node jsx-hygiene tests/jsx-hygiene.mjs dashboard
 run_node role-change tests/role-change.mjs dashboard
 run_node toast tests/toast.dom.mjs dashboard
 run_node storage-migration tests/storage-migration.mjs dashboard
+run_node instructions tests/instructions.dom.mjs dashboard
 run_node scroll tests/scroll.mjs
 
 echo
@@ -220,6 +221,7 @@ run revoke qa/qa_revoke.py
 run headers qa/qa_headers.py
 run transport-sec qa/qa_transport_security.py
 run security-log qa/qa_security_log.py
+run access-audit qa/qa_access_audit.py
 run database qa/qa_db.py
 run no-auto-replies qa/qa_no_auto_replies.py
 run support qa/qa_support.py
@@ -263,6 +265,7 @@ run orders_delete qa/qa_orders_delete.py
 run settings_save qa/qa_settings_save.py
 run np-catalog qa/qa_delivery_paging.py
 run novaposhta qa/qa_novaposhta.py
+run integrations-resilience qa/qa_integrations_resilience.py
 run product-io qa/qa_product_io.py
 run e2e qa/qa_e2e.py
 run salesdrive qa/qa_salesdrive.py
