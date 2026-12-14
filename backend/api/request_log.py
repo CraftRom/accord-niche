@@ -43,7 +43,11 @@ QUIET_PATHS = ("/api/health", "/api/debug/", "/api/logs", "/api/shop/client-log"
 # Відповіді, які для цього маршруту є штатною роботою, а не збоєм. 403 від
 # seo/exists — це сигнал nginx віддати 404 на неіснуючу сторінку сайту; як
 # warning він засмічував журнал сотнею «помилок» на день.
-EXPECTED_STATUS = {"/api/public/seo/exists": (403,)}
+# Відповіді, що є нормою, а не проблемою: пишуться як INFO, не WARNING.
+#  - seo/exists 403 — сторінки, якої немає (перевірка nginx);
+#  - analytics/visit 403 — краулери прев'ю (Facebook, 2a03:2880::) шлють
+#    відвідування без Origin; їх свідомо не рахуємо (журнал 12.12: 11 × WARNING).
+EXPECTED_STATUS = {"/api/public/seo/exists": (403,), "/api/web/analytics/visit": (403,)}
 
 def safe_query(request: Request) -> str:
     """Query string без секретів; службові токени не повинні жити в логах."""
