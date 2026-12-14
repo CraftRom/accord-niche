@@ -226,8 +226,11 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
 
+  # Без профілю, як і бот: журнал 14.12 показав, що scheduler з профілем
+  # workers не оновлювався з 18.11 — `domains.sh up -d --build` без
+  # --profile його не чіпав, і на проді працював код місячної давності
+  # (без «Повідомити про наявність», звітів про склад, нагляду v1.57).
   scheduler:
-    profiles: ["workers"]
     build: *backend-build
     <<: *backend-env
     restart: unless-stopped

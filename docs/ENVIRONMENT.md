@@ -137,7 +137,7 @@ bash deploy/domains.sh run --rm --no-deps --entrypoint sh api \
   -c 'cp /data/env/history/<остання>.json /data/env/overrides.json'
 bash deploy/domains.sh --docker-edge restart api maintenance bot
 # планувальник, якщо профіль workers увімкнено:
-bash deploy/domains.sh --docker-edge --profile workers restart scheduler
+bash deploy/domains.sh --docker-edge restart scheduler
 ```
 
 Стара схема (`docker-compose.prod.yml`):

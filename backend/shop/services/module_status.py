@@ -40,8 +40,8 @@ def sms_configured(shop=None) -> bool:
 async def module_report(repo, *, heartbeat_directory=None, now=None) -> dict:
     shop = await get_shop_settings(repo)
     workers = states(directory=heartbeat_directory, now=now)
-    no_scheduler = ("Планувальник не запущений. Запустіть профіль workers: "
-                    "bash deploy/domains.sh --docker-edge --profile workers up -d scheduler")
+    no_scheduler = ("Планувальник не запущений. Запустіть його: "
+                    "bash deploy/domains.sh --docker-edge up -d --build scheduler")
     modules = [
         _needs(workers, "scheduler", "scheduled_broadcasts", "Заплановані розсилки",
                "Планувальник запускає розсилки в призначений час.",
