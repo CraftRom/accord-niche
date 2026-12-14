@@ -129,6 +129,8 @@ async def write_off(session, product_id: int, *, ml: int, label: str, actor: str
 async def disable(session, product_id: int, actor: str) -> None:
     """Stop counting in millilitres; the volumes keep their last stock."""
     product = await session.get(m.Product, product_id)
+    if product is None:
+        raise InventoryError(404, "Товар не знайдено")
     inventory = await pool(session, product, lock=True)
     if inventory is None:
         return
