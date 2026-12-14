@@ -21,3 +21,10 @@ def test_backend_image_runs_without_capabilities():
     for name in ("api", "migrate", "bot", "scheduler", "maintenance"):
         assert services[name]["cap_drop"] == ["ALL"], name
         assert not services[name].get("cap_add"), name
+
+
+def test_scheduler_and_bot_start_with_plain_up():
+    """Журнал 14.12: scheduler із profiles: [workers] не оновлювався з 18.11 — звичайний `up -d --build` його не чіпав."""
+    services = _services()
+    for name in ("api", "bot", "scheduler", "maintenance"):
+        assert not services[name].get("profiles"), name
