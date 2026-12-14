@@ -28,6 +28,7 @@ from scheduler.tasks import (
 
 setup_logging("scheduler")
 log = logging.getLogger("scheduler")
+from shop.worker_outage import log_failure
 
 # Старі production env можуть містити SCHEDULER_INTERVAL_SECONDS=3600.
 # Він більше не має права робити всі фонові процеси годинними. CRM read cadence
@@ -77,7 +78,7 @@ async def tick(state: dict) -> None:
         try:
             await run_due_broadcasts()
         except Exception:
-            log.exception("Помилка під час перевірки розсилок")
+            log_failure(log, "Помилка під час перевірки розсилок")
 
     # Черга SalesDrive: усе, що API не зміг відправити одразу. Вона не
     # прив'язана до read-side quota і має доганяти короткі збої швидше.
@@ -85,7 +86,7 @@ async def tick(state: dict) -> None:
         try:
             await sync_salesdrive()
         except Exception:
-            log.exception("Помилка під час синхронізації з SalesDrive")
+            log_failure(log, "Помилка під час синхронізації з SalesDrive")
 
     # Перевірка «чи настав час добового backup» легка, але все одно не має
     # читати shop settings кожні 15 секунд.
@@ -111,7 +112,7 @@ async def tick(state: dict) -> None:
             elif result.get("skipped") == "api_disconnected":
                 state["salesdrive_background_read_next_at"] = time.monotonic() + 300
         except Exception:
-            log.exception("Помилка під час фонового читання SalesDrive")
+            log_failure(log, "Помилка під час фонового читання SalesDrive")
             state["salesdrive_background_read_next_at"] = time.monotonic() + min(
                 1800, max(300, SALESDRIVE_BACKGROUND_READ_SECONDS * 2)
             )
@@ -121,26 +122,26 @@ async def tick(state: dict) -> None:
         try:
             check_workers(state.setdefault("watchdog", {}))
         except Exception:
-            log.exception("Помилка під час перевірки виконавців")
+            log_failure(log, "Помилка під час перевірки виконавців")
 
     # «Повідомити про наявність» і звіт про склад для адміністраторів.
     if _due(state, "stock_alerts_next_at", STOCK_ALERT_SECONDS, now=now_mono):
         try:
             await deliver_stock_alerts()
         except Exception:
-            log.exception("Помилка під час сповіщень про наявність")
+            log_failure(log, "Помилка під час сповіщень про наявність")
     if _due(state, "stock_report_next_at", STOCK_REPORT_SECONDS, now=now_mono):
         try:
             await report_stock(state)
         except Exception:
-            log.exception("Помилка під час звіту про склад")
+            log_failure(log, "Помилка під час звіту про склад")
 
     # Відкладені статті блогу: повідомити пошуковики (IndexNow), коли вони вийшли.
     if _due(state, "seo_announce_next_at", SEO_ANNOUNCE_SECONDS, now=now_mono):
         try:
             await announce_scheduled_posts(state)
         except Exception:
-            log.exception("Помилка під час сповіщення пошуковиків")
+            log_failure(log, "Помилка під час сповіщення пошуковиків")
 
     # Retention не залежить від успішності/увімкнення backup. Раніше log
     # pruning виконувався лише після успішного pg_dump, тому при вимкнених
@@ -149,7 +150,7 @@ async def tick(state: dict) -> None:
         try:
             await run_housekeeping()
         except Exception:
-            log.exception("Помилка під час housekeeping")
+            log_failure(log, "Помилка під час housekeeping")
             # Добове завдання після тимчасової помилки не повинно чекати ще
             # 24 години. Година достатньо рідка, щоб не створити retry storm,
             # але достатньо коротка для відновлення retention того ж дня.
