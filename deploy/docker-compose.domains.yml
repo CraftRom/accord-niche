@@ -49,6 +49,7 @@ services:
       timeout: 3s
       retries: 20
     logging: *logging
+    security_opt: ["no-new-privileges:true"]
 
   redis:
     image: redis:7-alpine
@@ -64,6 +65,7 @@ services:
       timeout: 3s
       retries: 20
     logging: *logging
+    security_opt: ["no-new-privileges:true"]
 
   migrate:
     build: *backend-build
@@ -74,6 +76,8 @@ services:
       db:
         condition: service_healthy
     logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
 
   api:
     environment:
@@ -219,6 +223,8 @@ services:
       - appdata:/data
       - envdata:/data/env:ro
     logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
 
   scheduler:
     profiles: ["workers"]
@@ -237,6 +243,8 @@ services:
       - appdata:/data
       - envdata:/data/env:ro
     logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
 
 volumes:
   pgdata:

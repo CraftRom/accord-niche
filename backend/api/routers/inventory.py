@@ -52,19 +52,19 @@ async def summary(product_id: int, repo: Repository = Depends(get_repo)):
 @router.post("/products/{product_id}/receipts", status_code=201)
 async def receive(product_id: int, data: Receipt, who: Principal = Depends(require_admin), repo: Repository = Depends(get_repo)):
     await _run(inventory.receive(repo.s, product_id, ml=data.ml, cost=data.cost, label=data.label.strip(), actor=who.login))
-    return await inventory.summary(repo.s, product_id)
+    return await _run(inventory.summary(repo.s, product_id))
 
 
 @router.post("/products/{product_id}/write-offs", status_code=201)
 async def write_off(product_id: int, data: WriteOff, who: Principal = Depends(require_admin), repo: Repository = Depends(get_repo)):
     await _run(inventory.write_off(repo.s, product_id, ml=data.ml, label=data.label.strip(), actor=who.login))
-    return await inventory.summary(repo.s, product_id)
+    return await _run(inventory.summary(repo.s, product_id))
 
 
 @router.delete("/products/{product_id}")
 async def disable(product_id: int, who: Principal = Depends(require_admin), repo: Repository = Depends(get_repo)):
     await _run(inventory.disable(repo.s, product_id, who.login))
-    return await inventory.summary(repo.s, product_id)
+    return await _run(inventory.summary(repo.s, product_id))
 
 
 @router.get("/margin")
