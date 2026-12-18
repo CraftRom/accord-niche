@@ -88,6 +88,18 @@ async def blog_rss(if_none_match: str | None = Header(None, max_length=200),
     return await _feed(repo, "rss", "application/rss+xml; charset=utf-8", if_none_match)
 
 
+@router.get("/llms.txt", include_in_schema=False)
+async def llms_txt(if_none_match: str | None = Header(None, max_length=200),
+                   repo: Repository = Depends(get_repo)):
+    """https://<domain>/llms.txt: Markdown description of the shop with links to the catalog,
+    brands, documents and articles, for AI agents (https://llmstxt.org)."""
+    body, etag = await seo.sitemap_document(repo, "llms")
+    headers = {"Cache-Control": "public, max-age=300", "ETag": f'"{etag}"'}
+    if if_none_match and etag in if_none_match:
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type="text/plain; charset=utf-8", headers=headers)
+
+
 @router.get("/indexnow/{name}.txt", include_in_schema=False)
 async def indexnow_key(name: str):
     """IndexNow ownership proof: https://<domain>/<key>.txt returns the key itself."""

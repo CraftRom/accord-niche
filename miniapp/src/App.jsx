@@ -17,6 +17,7 @@ import { SavePicker, WishlistPage, Wishlists, isSaved } from './screens/Wishlist
 import { Profile } from './screens/Profile'
 import { OrderSuccess } from './screens/OrderSuccess'
 import { StoreNavigation } from './StoreNavigation'
+import { setFestive } from './Snow'
 import {
   applyTheme, backButton, getInitData, hideMainButton, initDataSource, isTelegramContext,
   launchParamNames, notify, onThemeChange, ready, startTarget, waitForInitData,
@@ -24,6 +25,8 @@ import {
 
 export default function App() {
   const [config, setConfig] = useState(null)
+  // Новорічне оформлення: сервер вирішує, чи зараз сезон (/config → festive, панель «Сайт»).
+  useEffect(() => { setFestive(config?.festive) }, [config?.festive])
   const [completedOrder, setCompletedOrder] = useState(null)
   const cartResource = useResource(api.cart)
   const profileResource = useResource(api.profile)

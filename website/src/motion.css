@@ -12,7 +12,11 @@
   --motion-fast: 160ms;
   --motion-soft: 280ms;
   --motion-slow: 520ms;
-  --motion-reveal: 700ms;
+  --motion-reveal: 560ms;
+  /* Panels (basket) enter in 360 ms and leave faster, in 240 ms (Material 3, Apple HIG);
+     motion.js uses the same numbers to time the flight into the basket. */
+  --motion-panel-in: 360ms;
+  --motion-panel-out: 240ms;
 }
 
 /* ---------------------------------------------------------------- controls */
@@ -79,23 +83,23 @@
   .header { view-transition-name: site-header; }
   ::view-transition-group(site-header) { animation: none; }
   ::view-transition-old(root) { animation: accord-page-out 200ms var(--ease-in-out) both; }
-  ::view-transition-new(root) { animation: accord-page-in 420ms var(--ease-out) both; }
+  ::view-transition-new(root) { animation: accord-page-in 320ms var(--ease-out) both; }
   @supports not (view-transition-name: none) {
-    #root > main { animation: accord-page-in 420ms var(--ease-out) both; }
+    #root > main { animation: accord-page-in 320ms var(--ease-out) both; }
   }
 
   /* ------------------------------------------------------------------ hero */
-  .hero-content > * { animation: accord-rise 760ms var(--ease-out) both; }
+  .hero-content > * { animation: accord-rise 600ms var(--ease-out) both; }
   .hero-content > :nth-child(1) { animation-delay: 60ms; }
   .hero-content > :nth-child(2) { animation-delay: 140ms; }
   .hero-content > :nth-child(3) { animation-delay: 240ms; }
   .hero-content > :nth-child(n+4) { animation-delay: 330ms; }
-  .hero-product, .hero-lettering { animation: accord-unveil 1100ms var(--ease-out) 120ms both; }
-  .hero-lettering > span { animation: accord-letter 1400ms var(--ease-out) 260ms both; }
+  .hero-product, .hero-lettering { animation: accord-unveil 900ms var(--ease-out) 120ms both; }
+  .hero-lettering > span { animation: accord-letter 1000ms var(--ease-out) 260ms both; }
 
   /* -------------------------------------------------------- scroll reveal */
   /* motion.js marks blocks below the fold; they rise in as they arrive. */
-  .reveal-pending { opacity: 0; transform: translateY(22px); }
+  .reveal-pending { opacity: 0; transform: translateY(16px); }
   .reveal-pending.revealed {
     opacity: 1;
     transform: none;
@@ -107,17 +111,17 @@
   .search-strip, .header-nav.open { animation: accord-drop 320ms var(--ease-out) both; }
   .cart-count { animation: accord-pop 420ms var(--ease-spring) both; }
   .drawer-backdrop, .modal-mask { animation: accord-shade 260ms var(--ease-out) both; backdrop-filter: blur(3px); }
-  .basket { animation: accord-drawer 480ms var(--ease-out) both; }
-  .basket .basket-line { animation: accord-rise-small 420ms var(--ease-out) both; }
+  .basket { animation: accord-drawer var(--motion-panel-in) var(--ease-out) both; }
+  .basket .basket-line { animation: accord-rise-small 320ms var(--ease-out) both; }
   .basket .basket-line:nth-child(2) { animation-delay: 50ms; }
   .basket .basket-line:nth-child(3) { animation-delay: 100ms; }
   .basket .basket-line:nth-child(n+4) { animation-delay: 140ms; }
   /* Closing: the drawer slides back and the shade fades (motion.js usePresence). */
-  .drawer-backdrop.leaving { animation: accord-shade 300ms var(--ease-in-out) reverse forwards; pointer-events: none; }
-  .drawer-backdrop.leaving .basket { animation: accord-drawer-out 300ms var(--ease-in-out) forwards; }
+  .drawer-backdrop.leaving { animation: accord-shade var(--motion-panel-out) var(--ease-in-out) reverse forwards; pointer-events: none; }
+  .drawer-backdrop.leaving .basket { animation: accord-drawer-out var(--motion-panel-out) cubic-bezier(.3, 0, .8, .15) forwards; }
   /* The line just added glows once; a removed line slides away before it goes. */
-  .basket .basket-line.added { animation: accord-rise-small 420ms var(--ease-out) both, accord-glow 1.6s ease 820ms; }
-  .basket .basket-line.landed .basket-thumb { animation: accord-pop 460ms var(--ease-spring); }
+  .basket .basket-line.added { animation: accord-rise-small 320ms var(--ease-out) both, accord-glow 1.4s ease 720ms; }
+  .basket .basket-line.landed .basket-thumb { animation: accord-pop 400ms var(--ease-spring); }
   .basket .basket-line.leaving { animation: accord-line-out 240ms var(--ease-in-out) forwards; pointer-events: none; }
   .cart-fly { position: fixed; z-index: 80; margin: 0; object-fit: contain; pointer-events: none;
     background: var(--surface-warm, #F5F1EB); border-radius: 4px; box-shadow: 0 18px 40px -18px #1b18144d;
@@ -144,7 +148,7 @@
 @keyframes accord-unveil { from { opacity: 0; transform: scale(.97); } }
 @keyframes accord-letter { from { opacity: 0; transform: translateY(14px) scale(.94); } }
 @keyframes accord-drop { from { opacity: 0; transform: translateY(-8px); } }
-@keyframes accord-drawer { from { opacity: .4; transform: translateX(100%); } }
+@keyframes accord-drawer { from { transform: translateX(100%); } }
 @keyframes accord-drawer-out { to { transform: translateX(100%); } }
 @keyframes accord-line-out { to { opacity: 0; transform: translateX(28px); } }
 @keyframes accord-glow { from { background-color: var(--surface-warm, #F5F1EB); box-shadow: inset 2px 0 0 var(--text-accent, #8a6a3a); } }

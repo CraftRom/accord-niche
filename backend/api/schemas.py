@@ -1028,6 +1028,21 @@ class ShopSettingsIn(BaseModel):
     tiktok_url: str | None = Field(None, max_length=255)
     miniapp_url: str | None = Field(None, max_length=255)
     dashboard_idle_minutes: int | None = Field(None, ge=5, le=1440)
+    # Новорічне оформлення сайту й Mini App: вимикач і проміжок «ДД.ММ».
+    site_festive_enabled: bool | None = None
+    site_festive_from: str | None = Field(None, max_length=5)
+    site_festive_to: str | None = Field(None, max_length=5)
+
+    @field_validator("site_festive_from", "site_festive_to", mode="after")
+    @classmethod
+    def _festive_day(cls, value):
+        from shop.services.shop_settings import festive_day
+        if value is None:
+            return value
+        parsed = festive_day(value)
+        if parsed is None:
+            raise ValueError("Дата у форматі ДД.ММ, наприклад 06.12")
+        return f"{parsed[1]:02d}.{parsed[0]:02d}"
 
     @field_validator("google_client_id", "google_site_verification", "sms_gateway_url",
                      "sms_gateway_login", "sms_gateway_token", "miniapp_url", mode="before")
@@ -1109,6 +1124,9 @@ class ShopSettingsOut(BaseModel):
     tiktok_url: str = ""
     miniapp_url: str = ""
     dashboard_idle_minutes: int = 60
+    site_festive_enabled: bool = True
+    site_festive_from: str = "06.12"
+    site_festive_to: str = "06.01"
     # Поля, де зараз діє значення з .env (у панелі порожньо). Самі значення
     # оточення не віддаються — лише факт, що вони задані.
     env_defaults: list[str] = []

@@ -49,6 +49,9 @@ async def site_config(repo: Repository = Depends(get_repo)):
         "online_payment": payments_config(),
         "terms_url": "/terms",
         "privacy_url": "/privacy",
+        # Новорічне оформлення: вимикач і період — у панелі («Сайт» →
+        # «Новорічний ефект (сніг)»), дата за часом магазину.
+        "festive": shop.festive_now(),
     }
 
 @router.get("/android/assetlinks.json", include_in_schema=False)

@@ -230,3 +230,29 @@ async def test_page_exists_drives_real_404s(repo):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='https://accordniche.pp.ua') as http:
         assert (await http.get('/api/public/seo/exists', headers={'X-Accord-Path': '/aroma/7'})).status_code == 204
         assert (await http.get('/api/public/seo/exists', headers={'X-Accord-Path': '/aroma/404'})).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_llms_txt_describes_the_shop_for_ai_agents(repo):
+    """https://llmstxt.org: H1 with the name, a quote with the summary, sections of links."""
+    seo.invalidate()
+    text, _ = await seo.sitemap_document(repo, 'llms')
+    lines = text.splitlines()
+    assert lines[0] == '# ACCORD NICHE' and lines[2].startswith('> ')
+    assert '[Усі аромати](https://accordniche.pp.ua/catalog)' in text
+    assert '[Creed](https://accordniche.pp.ua/catalog?brand=Creed): 1 аром.' in text
+    assert 'Hidden' not in text, 'inactive brands stay out'
+    assert '[Як обрати](https://accordniche.pp.ua/blog/current)' in text
+    assert 'Чернетка' not in text and 'Майбутня' not in text, 'only published articles'
+    assert '[Публічна оферта](https://accordniche.pp.ua/terms)' in text and '## Optional' in text
+    index, _ = await seo.sitemap_document(repo)
+    assert 'llms' not in index, 'llms.txt is not a sitemap section'
+    app = FastAPI()
+    app.include_router(seo_router.router, prefix='/api/public/seo')
+    app.dependency_overrides[get_repo] = lambda: repo
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='https://accordniche.pp.ua') as http:
+        response = await http.get('/api/public/seo/llms.txt')
+        assert response.status_code == 200 and response.headers['content-type'].startswith('text/plain')
+        assert response.text == text
+        again = await http.get('/api/public/seo/llms.txt', headers={'If-None-Match': response.headers['etag']})
+        assert again.status_code == 304
