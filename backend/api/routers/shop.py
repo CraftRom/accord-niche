@@ -178,6 +178,9 @@ class ShopConfigOut(BaseModel):
     # Реквізити для юридичних документів. Порожні поля вітрина показує
     # як незаповнені — щоб недороблену оферту не можна було проґавити.
     seller: dict
+    # Новорічне оформлення: ті самі вимикач і період, що й для сайту
+    # (ShopSettings.site_festive_*), за часом магазину.
+    festive: bool = False
 
 
 class CartLineOut(BaseModel):
@@ -395,6 +398,7 @@ def _config(shop, user) -> ShopConfigOut:
             "SELLER_PHONE": shop.seller_phone,
             "CURRENCY": shop.currency,
         },
+        festive=shop.festive_now(),
     )
 
 

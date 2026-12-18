@@ -56,7 +56,7 @@ export function startReveal(root = typeof document !== 'undefined' ? document.bo
       // makes sure the element always returns to its plain state.
       const done = () => settle(element)
       element.addEventListener('transitionend', done, { once: true })
-      setTimeout(done, delay + 900)
+      setTimeout(done, delay + 760)
     }
   }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 })
   const scan = () => {
@@ -89,7 +89,11 @@ export function startReveal(root = typeof document !== 'undefined' ? document.bo
 // Rules: the animation never delays the action (the item is already in the
 // cart, the drawer is already opening); reduced motion switches it off; without
 // the Web Animations API (old browsers, jsdom) everything works as before.
-export const DRAWER_MS = 300
+// Same as --motion-panel-in / --motion-panel-out in motion.css: the basket enters in
+// 360 ms and leaves in 240 ms. The flight starts once the basket has (almost) arrived,
+// so the target line is measured where it really is.
+export const DRAWER_MS = 360
+export const DRAWER_OUT_MS = 240
 const FLIGHT_MS = 620
 const FLIGHT_EASE = 'cubic-bezier(.16, 1, .3, 1)'
 
@@ -97,7 +101,7 @@ const FLIGHT_EASE = 'cubic-bezier(.16, 1, .3, 1)'
  * Keeps the drawer mounted while its closing animation plays.
  * mounted — render it; leaving — already closing (CSS plays the exit).
  */
-export function usePresence(open, ms = DRAWER_MS) {
+export function usePresence(open, ms = DRAWER_OUT_MS) {
   const [shown, setShown] = useState(open)
   useEffect(() => {
     if (open) { setShown(true); return }
@@ -181,6 +185,6 @@ export function flyToLine(add, drawer) {
       const line = drawer.querySelector(`[data-line="${add.id}"]`)
       line?.classList.remove('landed'); void line?.offsetWidth; line?.classList.add('landed')
     }
-  }, DRAWER_MS - 40)
+  }, DRAWER_MS - 30)
   return () => { clearTimeout(timer); clone?.remove() }
 }

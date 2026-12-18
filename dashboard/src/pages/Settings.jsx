@@ -209,14 +209,18 @@ const FIELDS = [
     ],
   },
   {
-    title: 'Посилання на сайті',
-    hint: 'Соцмережі у футері сайту. Порожнє поле на сайті не показується. Приймаються лише адреси https://. '
-      + 'Оферта й політика конфіденційності редагуються в розділі «Документи».',
+    title: 'Сайт',
+    hint: 'Публічний сайт магазину: соцмережі у футері й новорічне оформлення. Порожнє посилання на сайті не показується; '
+      + 'приймаються лише адреси https://. Оферта й політика конфіденційності редагуються в розділі «Документи».',
     items: [
       { key: 'instagram_url', label: 'Instagram', env: true, placeholder: 'https://instagram.com/accordniche',
         hint: 'Лише домен instagram.com' },
       { key: 'tiktok_url', label: 'TikTok', env: true, placeholder: 'https://www.tiktok.com/@accordniche',
         hint: 'Лише домен tiktok.com' },
+      { key: 'site_festive_enabled', label: 'Новорічний ефект (сніг)', bool: true,
+        hint: 'Легкий сніг на сайті й у Telegram Mini App у святковий період. Не заважає кліками й вимикається для відвідувачів, які в системі обрали «менше анімації»' },
+      { key: 'site_festive_from', label: 'Сніг з', placeholder: '06.12', hint: 'ДД.ММ, за часовою зоною магазину' },
+      { key: 'site_festive_to', label: 'Сніг по', placeholder: '06.01', hint: 'ДД.ММ включно. Може переходити через Новий рік: 06.12 → 06.01' },
     ],
   },
   {

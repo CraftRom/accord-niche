@@ -9,6 +9,7 @@ Disallow: /profile
 Disallow: /order/
 Disallow: /api/
 Disallow: /__seo
-Allow: /api/public/catalog/*/photo
+# Public catalog data the pages load: crawlers render pages with it.
+Allow: /api/public/
 
 Sitemap: https://accordniche.pp.ua/sitemap.xml

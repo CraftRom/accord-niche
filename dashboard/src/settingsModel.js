@@ -10,7 +10,7 @@ export const SETTINGS_CATEGORIES = [
   { id: 'store', section: 'business', icon: '🏪', label: 'Магазин і оплата', description: 'Назва, валюта, реквізити продавця' },
   { id: 'delivery', section: 'business', icon: '📦', label: 'Доставка', description: 'Нова пошта, курʼєр, вартість і накладений платіж' },
   { id: 'loyalty', section: 'business', icon: '🎁', label: 'Бонуси та знижки', description: 'Бонусний рахунок, реферальна програма, знижка від суми' },
-  { id: 'site', section: 'channels', icon: '🌐', label: 'Сайт', description: 'Посилання на сайт і вхід через Google' },
+  { id: 'site', section: 'channels', icon: '🌐', label: 'Сайт', description: 'Посилання на сайт, вхід через Google, новорічне оформлення' },
   { id: 'telegram', section: 'channels', icon: '✈️', label: 'Telegram і бот', description: 'Група для замовлень, менеджери, бот і Mini App' },
   { id: 'messaging', section: 'channels', icon: '📣', label: 'Розсилки', description: 'Темп відправки й тихі години' },
   { id: 'integrations', section: 'tech', icon: '🔗', label: 'Інтеграції', description: 'SalesDrive і SMS-шлюз для підтвердження телефону' },

@@ -1,5 +1,6 @@
 import { Logo } from './Header'
 import { SiteLink } from '../router'
+import { SnowToggle } from '../festive/Snow'
 
 // W-26: four groups a buyer scans in seconds; delivery, returns and contacts
 // are at most two clicks away. Documents are pages edited in the dashboard.
@@ -10,7 +11,7 @@ export function Footer({go, setInfo, site}) {
     site.tiktok_url && <a key="tt" href={site.tiktok_url} target="_blank" rel="noopener noreferrer">TikTok</a>].filter(Boolean)
   const docs = [<SiteLink key="terms" to="/terms" onNavigate={go}>Публічна оферта</SiteLink>,
     <SiteLink key="privacy" to="/privacy" onNavigate={go}>Політика конфіденційності</SiteLink>]
-  return <footer className="footer"><div className="shell footer-inner"><div className="footer-brand"><Logo dark onClick={() => go('/')}/><span>accordniche.pp.ua</span>{site.seller_name && <span>{site.seller_name}</span>}</div>
+  return <footer className="footer"><div className="shell footer-inner"><div className="footer-brand"><Logo dark onClick={() => go('/')}/><span>accordniche.pp.ua</span>{site.seller_name && <span>{site.seller_name}</span>}<SnowToggle festive={Boolean(site.festive)}/></div>
     <nav className="footer-links" aria-label="Інформація для покупців">
       <div><h2>Покупцям</h2><SiteLink to="/catalog" onNavigate={go}>Каталог</SiteLink><button onClick={() => setInfo('delivery')}>Доставка й оплата</button><button onClick={() => setInfo('returns')}>Повернення та скасування</button><SiteLink to="/how" onNavigate={go}>Як це працює</SiteLink></div>
       <div><h2>Про магазин</h2><SiteLink to="/brands" onNavigate={go}>Бренди</SiteLink><SiteLink to="/blog" onNavigate={go}>Блог</SiteLink><SiteLink to="/profile" onNavigate={go}>Особистий кабінет</SiteLink></div>

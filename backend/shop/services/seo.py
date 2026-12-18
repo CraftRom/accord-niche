@@ -530,6 +530,44 @@ def _url(loc: str, lastmod: datetime | None = None, images: tuple = ()) -> str:
     return "".join(parts)
 
 
+LLMS_BRANDS = 60
+LLMS_POSTS = 20
+
+
+def _md_link(title, url: str) -> str:
+    """A Markdown link; brackets in the title cannot break it."""
+    title = " ".join(str(title or "").split()).replace("[", "(").replace("]", ")")
+    return f"[{title}]({url})"
+
+
+def _llms(brands: dict, posts) -> str:
+    """/llms.txt (https://llmstxt.org): what the shop is and where its main pages are, for AI agents."""
+    lines = [f"# {SITE}", "", f"> {DEFAULT_DESCRIPTION}", "",
+             f"Інтернет-магазин {SITE} ({DOMAIN}, Україна): розпив оригінальної нішевої парфумерії "
+             "у форматах 2, 5 і 10 мл, ціна за мілілітр біля кожного аромату. Ціни в гривнях, "
+             "доставка Новою поштою по Україні.", "",
+             "## Каталог", "",
+             f"- {_md_link('Усі аромати', ORIGIN + '/catalog')}: оригінальна нішева парфумерія в наявності",
+             f"- {_md_link('Набори ароматів', ORIGIN + '/sets')}: кілька ароматів у малих об’ємах",
+             f"- {_md_link('Бренди', ORIGIN + '/brands')}: парфумерні будинки в каталозі"]
+    top = sorted(brands.items(), key=lambda item: (-len(item[1]), item[0].casefold()))[:LLMS_BRANDS]
+    if top:
+        lines += ["", "## Бренди", ""]
+        lines += [f"- {_md_link(name, brand_url(name))}: {len(groups)} аром." for name, groups in
+                  sorted(top, key=lambda item: item[0].casefold())]
+    lines += ["", "## Покупцям", "",
+              f"- {_md_link('Як це працює: об’єми, доставка й оплата', ORIGIN + '/how')}",
+              f"- {_md_link('Публічна оферта', ORIGIN + '/terms')}",
+              f"- {_md_link('Політика конфіденційності', ORIGIN + '/privacy')}"]
+    if posts:
+        lines += ["", "## Блог", ""]
+        lines += [f"- {_md_link(title, f'{ORIGIN}/blog/' + quote(slug, safe=''))}"
+                  for slug, _, _, _, title in posts[:LLMS_POSTS]]
+    lines += ["", "## Optional", "", f"- {_md_link('Sitemap: усі аромати', ORIGIN + '/sitemap-aromas.xml')}",
+              f"- {_md_link('RSS блогу', ORIGIN + '/blog/rss.xml')}"]
+    return "\n".join(lines) + "\n"
+
+
 async def _build(repo) -> dict:
     now = datetime.now(timezone.utc)
     groups = await _groups(repo)
@@ -573,7 +611,8 @@ async def _build(repo) -> dict:
 
     stamps = {"pages": max([s for s in (aroma_stamp, post_stamp) if s], default=None), "aromas": aroma_stamp,
               "blog": post_stamp}
-    docs = {"pages": urlset(page_rows), "aromas": urlset(aroma_rows), "blog": urlset(blog_rows)}
+    docs = {"pages": urlset(page_rows), "aromas": urlset(aroma_rows), "blog": urlset(blog_rows),
+            "llms": _llms(brands, posts)}
     index = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for name in SECTIONS:
@@ -592,7 +631,7 @@ async def _build(repo) -> dict:
 
 
 async def sitemap_document(repo, name: str = "index") -> tuple[str, str]:
-    """(xml, etag) of the sitemap index or one section; cached until content changes."""
+    """(text, etag) of the sitemap index, one section or llms.txt; cached until content changes."""
     engine = getattr(getattr(repo, "s", None), "bind", None)
     cached = _SITEMAP_CACHE.get(engine)
     if not cached or cached["expires"] <= time.monotonic():

@@ -166,6 +166,23 @@ class ShopSettings:
     miniapp_url: str = ""
     # Скільки хвилин бездіяльності витримує сесія панелі (5–1440).
     dashboard_idle_minutes: int = 60
+    # Новорічне оформлення сайту й Mini App (сніг): проміжок «ДД.ММ», може
+    # переходити через Новий рік (06.12 → 06.01). Дата — за часовою зоною магазину.
+    site_festive_enabled: bool = True
+    site_festive_from: str = "06.12"
+    site_festive_to: str = "06.01"
+
+    def festive_now(self, moment=None) -> bool:
+        """Чи показувати новорічне оформлення зараз (межі включно)."""
+        if not self.site_festive_enabled:
+            return False
+        start, end = festive_day(self.site_festive_from), festive_day(self.site_festive_to)
+        if start is None or end is None:
+            return False
+        from datetime import datetime, timezone as _utc
+        local = (moment or datetime.now(_utc.utc)).astimezone(self.tz)
+        today = (local.month, local.day)
+        return start <= today <= end if start <= end else today >= start or today <= end
 
     def site(self, name: str) -> str:
         """Чинне значення параметра сайту: з панелі, інакше з оточення."""
@@ -392,6 +409,21 @@ class ShopSettings:
             except (ValueError, ArithmeticError):
                 continue
         return base
+
+
+def festive_day(value: str) -> tuple[int, int] | None:
+    """«06.12» → (12, 6); зіпсоване значення — None (оформлення тоді не показується)."""
+    import re
+    from datetime import date
+    match = re.fullmatch(r"\s*(\d{1,2})\.(\d{1,2})\s*", str(value or ""))
+    if not match:
+        return None
+    day, month = int(match.group(1)), int(match.group(2))
+    try:
+        date(2024, month, day)  # високосний рік: 29.02 теж дозволено
+    except ValueError:
+        return None
+    return month, day
 
 
 _cache: tuple[float, ShopSettings] | None = None

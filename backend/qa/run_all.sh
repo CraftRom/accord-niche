@@ -115,6 +115,7 @@ run_node ui-refresh tests/ui-refresh.mjs
 run_node checkout-required tests/checkout-required-fields.mjs
 run_node checkout-outage tests/checkout-directory-outage.mjs
 run_node deep-actions tests/deep-actions.mjs
+run_node festive tests/festive.mjs
 run_node crm-status-ui tests/crm-status-source.mjs dashboard
 run_node crm-api-rich tests/crm-api-richness.mjs dashboard
 run_node crm-order-update tests/crm-order-update.mjs dashboard

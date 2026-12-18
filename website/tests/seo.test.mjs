@@ -28,7 +28,8 @@ test('aroma links use the readable canonical address and keep old numeric links 
 })
 test('robots.txt allows product photos and the dashboard and Mini App are never indexed',()=>{
   const robots=readFileSync(new URL('../public/robots.txt',import.meta.url),'utf8')
-  assert.match(robots,/Allow: \/api\/public\/catalog\/\*\/photo/)
+  // Pages load public catalog data from the API: crawlers must be able to render them.
+  assert.match(robots,/^Allow: \/api\/public\/$/m)
   for(const app of ['dashboard','miniapp']){
     const html=readFileSync(new URL('../../'+app+'/index.html',import.meta.url),'utf8')
     assert.match(html,/<meta name="robots" content="noindex, nofollow, noarchive" \/>/)
@@ -55,4 +56,11 @@ test('favicon, touch icon and manifest are linked outside the SEO block', () => 
   const manifest = JSON.parse(readFileSync(new URL('../public/site.webmanifest', import.meta.url), 'utf8'))
   assert.equal(manifest.lang, 'uk')
   for (const icon of manifest.icons) assert.ok(readFileSync(new URL('../public' + icon.src, import.meta.url)).length > 500, icon.src)
+})
+test('llms.txt is served by the API and a missing file is 404, never the SPA page',()=>{
+  const conf=readFileSync(new URL('../../deploy/nginx/accord-domain-website.conf',import.meta.url),'utf8')
+  assert.match(conf,/location = \/llms\.txt \{[^}]*proxy_pass \$api_backend\/api\/public\/seo\/llms\.txt;/)
+  assert.match(conf,/location ~ "\\\.\[A-Za-z0-9\]\+\$" \{ try_files \$uri =404; \}/)
+  assert.match(conf,/location \^~ \/assets\//)
+  assert.ok(conf.indexOf('location = /llms.txt')<conf.indexOf('location ~ "\\.[A-Za-z0-9]+$"'))
 })
